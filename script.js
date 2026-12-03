@@ -1,37 +1,55 @@
+
+import { db } from "./firebase.js";
+
+import {
+    collection,
+    addDoc,
+    onSnapshot,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
 const form = document.getElementById("lostForm");
 const lostList = document.getElementById("lostList");
 
-let items = JSON.parse(localStorage.getItem("lostItems")) || [];
-
+// Firestoreのデータをリアルタイムで取得
 function showItems() {
-    lostList.innerHTML = "";
+    const itemsRef = collection(db, "lost_items");
 
-    items.forEach(function(item) {
-        const div = document.createElement("div");
-        div.className = "item";
+    onSnapshot(itemsRef, function(snapshot) {
+        lostList.innerHTML = "";
 
-        const title = document.createElement("h3");
-        title.textContent = item.name;
-        div.appendChild(title);
+        snapshot.forEach(function(doc) {
+            const item = doc.data();
 
-        const details = [
-            "カテゴリ：" + item.category,
-            "拾った場所：" + item.place,
-            "拾った日付：" + item.date,
-            "特徴・備考：" + item.note
-        ];
+            const div = document.createElement("div");
+            div.className = "item";
 
-        details.forEach(function(detail) {
-            const p = document.createElement("p");
-            p.textContent = detail;
-            div.appendChild(p);
+            const title = document.createElement("h3");
+            title.textContent = item.name;
+            div.appendChild(title);
+
+            const details = [
+                "カテゴリ：" + item.category,
+                "拾った場所：" + item.place,
+                "拾った日付：" + item.date,
+                "特徴・備考：" + item.note
+            ];
+
+            details.forEach(function(detail) {
+                const p = document.createElement("p");
+                p.textContent = detail;
+                div.appendChild(p);
+            });
+
+            lostList.appendChild(div);
         });
-
-        lostList.appendChild(div);
+    }, function(error) {
+        console.error("データ取得エラー：", error);
     });
 }
 
-form.addEventListener("submit", function(event) {
+// 遺失物を登録
+form.addEventListener("submit", async function(event) {
     event.preventDefault();
 
     const item = {
@@ -39,18 +57,20 @@ form.addEventListener("submit", function(event) {
         category: document.getElementById("category").value,
         place: document.getElementById("place").value,
         date: document.getElementById("date").value,
-        note: document.getElementById("note").value
+        note: document.getElementById("note").value,
+        createdAt: serverTimestamp()
     };
 
-    items.push(item);
+    try {
+        await addDoc(collection(db, "lost_items"), item);
 
-    localStorage.setItem("lostItems", JSON.stringify(items));
+        form.reset();
 
-    showItems();
-
-    form.reset();
-
-    alert("登録しました！");
+        alert("登録しました！");
+    } catch (error) {
+        console.error("登録エラー：", error);
+        alert("登録に失敗しました。");
+    }
 });
 
 showItems();
