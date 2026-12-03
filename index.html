@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>落とし物マッチングアプリ</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <h1>落とし物マッチングアプリ</h1>
+
+    <h2>落とし物の登録</h2>
+
+    <form id="lostForm">
+        <label>落とし物の名前</label>
+        <input type="text" id="name" required>
+
+        <label>カテゴリ</label>
+        <select id="category">
+            <option>財布</option>
+            <option>スマートフォン</option>
+            <option>傘</option>
+            <option>文房具</option>
+            <option>衣類</option>
+            <option>その他</option>
+        </select>
+
+        <label>拾った場所</label>
+        <input type="text" id="place" required>
+
+        <label>拾った日付</label>
+        <input type="date" id="date" required>
+
+        <label>特徴・備考</label>
+        <textarea id="note"></textarea>
+
+        <button type="submit">登録する</button>
+    </form>
+
+    <h2>登録された落とし物</h2>
+
+    <div id="lostList"></div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
