@@ -26,9 +26,11 @@ const authSection = document.getElementById("authSection");
 const userSection = document.getElementById("userSection");
 const userStatus = document.getElementById("userStatus");
 const appContent = document.getElementById("appContent");
+const lostListSection = document.getElementById("lostListSection");
 const signUpButton = document.getElementById("signUpButton");
 const signOutButton = document.getElementById("signOutButton");
 let stopWatchingItems = null;
+let isSigningUp = false;
 
 function showAuthError(error) {
     console.error("認証エラー：", error);
@@ -57,11 +59,13 @@ authForm.addEventListener("submit", async function(event) {
 
 
 signUpButton.addEventListener("click", async function() {
-    if (!authForm.reportValidity()) {
+    if (isSigningUp || !authForm.reportValidity()) {
         return;
     }
 
     authMessage.textContent = "";
+    isSigningUp = true;
+    signUpButton.disabled = true;
 
     try {
         const credentials = await createUserWithEmailAndPassword(
@@ -70,9 +74,14 @@ signUpButton.addEventListener("click", async function() {
             document.getElementById("password").value
         );
         await setDoc(doc(db, "users", credentials.user.uid), { role: "student" });
-        authMessage.textContent = "学生アカウントを作成しました。";
     } catch (error) {
         showAuthError(error);
+    } finally {
+        isSigningUp = false;
+        signUpButton.disabled = false;
+        if (auth.currentUser) {
+            await showAuthenticatedUser(auth.currentUser);
+        }
     }
 });
 
@@ -123,7 +132,42 @@ function showItems() {
         });
     }, function(error) {
         console.error("データ取得エラー：", error);
+        lostList.innerHTML = "";
+        userStatus.textContent = "落とし物一覧を取得できませんでした。";
     });
+}
+
+async function showAuthenticatedUser(user) {
+    try {
+        const profile = await getDoc(doc(db, "users", user.uid));
+        if (auth.currentUser?.uid !== user.uid) {
+            return;
+        }
+
+        if (!profile.exists()) {
+            userStatus.textContent = "ユーザープロフィールが存在しません。管理者にお問い合わせください。";
+            return;
+        }
+
+        const role = profile.data().role;
+        if (role !== "student" && role !== "staff") {
+            userStatus.textContent = "ユーザープロフィールのroleが不正です。管理者にお問い合わせください。";
+            return;
+        }
+
+        userStatus.textContent = `ログイン中：${user.email}（${role === "staff" ? "事務職員" : "学生"}）`;
+        appContent.hidden = false;
+        lostListSection.hidden = role !== "staff";
+        if (role === "staff") {
+            showItems();
+        }
+    } catch (error) {
+        if (auth.currentUser?.uid !== user.uid) {
+            return;
+        }
+        console.error("ユーザー情報取得エラー：", error);
+        userStatus.textContent = "ユーザー情報を取得できませんでした。通信状況とプロフィール設定をご確認ください。";
+    }
 }
 
 onAuthStateChanged(auth, async function(user) {
@@ -131,6 +175,7 @@ onAuthStateChanged(auth, async function(user) {
     authSection.hidden = Boolean(user);
     userSection.hidden = !user;
     appContent.hidden = true;
+    lostListSection.hidden = true;
     if (stopWatchingItems) {
         stopWatchingItems();
         stopWatchingItems = null;
@@ -142,28 +187,12 @@ onAuthStateChanged(auth, async function(user) {
         return;
     }
 
-    try {
-        const profile = await getDoc(doc(db, "users", user.uid));
-        if (auth.currentUser?.uid !== user.uid) {
-            return;
-        }
-
-        const role = profile.exists() ? profile.data().role : "student";
-        if (role !== "student" && role !== "staff") {
-            throw new Error("ユーザープロフィールのroleが不正です。");
-        }
-
-        userStatus.textContent = `ログイン中：${user.email}（${role === "staff" ? "事務職員" : "学生"}）`;
-        appContent.hidden = false;
-        showItems();
-    } catch (error) {
-        if (auth.currentUser?.uid !== user.uid) {
-            return;
-        }
-        console.error("ユーザー情報取得エラー：", error);
-        userStatus.textContent = "ユーザー情報を取得できませんでした。";
-        authMessage.textContent = "Firebaseのユーザー情報設定をご確認ください。";
+    if (isSigningUp) {
+        userStatus.textContent = "学生プロフィールを設定しています。";
+        return;
     }
+
+    await showAuthenticatedUser(user);
 });
 
 // 遺失物を登録

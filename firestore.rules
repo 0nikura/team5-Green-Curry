@@ -6,6 +6,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isStaff() {
+      return isSignedIn()
+             && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+             && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff';
+    }
+
     match /users/{userId} {
       allow read: if isSignedIn() && request.auth.uid == userId;
       allow create: if isSignedIn()
@@ -16,7 +22,8 @@ service cloud.firestore {
     }
 
     match /lost_items/{itemId} {
-      allow read, create: if isSignedIn();
+      allow read: if isStaff();
+      allow create: if isSignedIn();
       allow update, delete: if false;
     }
   }
