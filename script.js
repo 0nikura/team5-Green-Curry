@@ -7,7 +7,8 @@ import {
     onSnapshot,
     doc,
     getDoc,
-    serverTimestamp
+    serverTimestamp,
+    deleteDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 // HTMLの要素を取得
@@ -80,6 +81,7 @@ function showItems() {
             return;
         }
 
+
         filteredItems.forEach(function(itemData) {
             const div = document.createElement("div");
             div.className = "item";
@@ -90,8 +92,24 @@ function showItems() {
             const place = document.createElement("p");
             place.textContent = "拾った場所：" + itemData.place;
 
-            div.appendChild(title);
-            div.appendChild(place);
+            // 削除ボタン
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "削除";
+            deleteButton.className = "delete-button";
+
+            deleteButton.addEventListener("click", function(event) {
+                event.stopPropagation();
+                deleteItem(itemData.id);
+            });
+
+            const info = document.createElement("div");
+            info.className = "item-info";
+
+            info.appendChild(title);
+            info.appendChild(place);
+
+            div.appendChild(info);
+            div.appendChild(deleteButton);
 
             div.addEventListener("click", function() {
                 showDetailPage(itemData.id);
@@ -101,6 +119,7 @@ function showItems() {
 
             lostList.appendChild(div);
         });
+
     }
 
     // 輸入文字時即時搜尋
@@ -124,6 +143,23 @@ function showItems() {
     });
 }
 
+// 物品を削除する
+async function deleteItem(itemId) {
+    const confirmDelete = confirm("この物品を削除してもよろしいですか？");
+
+    if (!confirmDelete) {
+        return;
+    }
+
+    try {
+        await deleteDoc(doc(db, "lost_items", itemId));
+        alert("削除が完了しました。");
+
+    } catch (error) {
+        console.error("削除エラー：", error);
+        alert("削除に失敗しました。");
+    }
+}
 
 // 物品詳細画面を表示する
 async function showDetailPage(itemId) {
