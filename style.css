@@ -24,6 +24,25 @@ body {
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
 }
 
+#authSection {
+    max-width: 520px;
+    margin: 0 auto;
+}
+
+.auth-title {
+    color: #26364a;
+    text-align: center;
+}
+
+#authMessage {
+    min-height: 1.5em;
+    color: #a12622;
+}
+
+#userSection p {
+    margin-top: 0;
+}
+
 /* =========================
    標題與導覽列
 ========================= */
@@ -282,51 +301,3 @@ button:active {
     border-radius: 6px;
     font-size: 14px;
 }
-
-
-
-.delete-button {
-    display: block;
-    width: auto;
-    padding: 4px 12px;
-    margin-left: auto;
-    margin-top: 8px;
-    font-size: 12px;
-    line-height: 1.4;
-    border-radius: 5px;
-    cursor: pointer;
-}
-
-
-.item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.item-info {
-    flex: 1;
-    min-width: 0;
-}
-
-
-.delete-button {
-    flex-shrink: 0;
-    width: auto;
-    padding: 5px 14px;
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.4;
-    color: #ffffff;
-    background-color: #438b6b;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.delete-button:hover {
-    background-color: red;
-}
-

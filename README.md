@@ -20,3 +20,11 @@
 ## 使用予定の技術
 
 HTML、CSS、JavaScriptを基本とし、必要に応じてチームで追加の技術を検討します。 
+
+## アカウントと役割
+
+- Firebase Authenticationでメールアドレス／パスワード認証を使用します。Firebase ConsoleのAuthenticationで「メール/パスワード」プロバイダを有効にしてください。
+- アプリから新規作成できるアカウントは学生です。プロフィールは`users/{uid}`に`{ "role": "student" }`として保存されます。
+- 事務職員のアカウントはFirebase ConsoleのAuthenticationで作成した後、Firestoreの`users/{uid}`に`{ "role": "staff" }`を管理者が設定してください。アプリから職員権限を設定・変更することはできません。
+- Firestoreのセキュリティルールには`firestore.rules`を設定してください。落とし物一覧は職員だけが読み取りでき、ログイン済みユーザーは新規登録できます。落とし物の更新・削除はできません。
+- アプリは`users/{uid}`のプロフィールが存在し、`role`が`student`または`staff`の場合のみ利用できます。学生には登録画面のみを表示し、職員には全件一覧も表示します。プロフィールがない場合や`role`が不正な場合は利用できません。
