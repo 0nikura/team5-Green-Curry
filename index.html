@@ -1,46 +1,102 @@
+
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>落とし物マッチングアプリ</title>
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-    <h1>落とし物マッチングアプリ</h1>
+    <main class="app-container">
 
-    <h2>落とし物の登録</h2>
+        <!-- 画面①：物品登録画面 -->
+        <section id="registerPage" class="page">
 
-    <form id="lostForm">
-        <label>落とし物の名前</label>
-        <input type="text" id="name" required>
+            <header class="page-header">
+                <h1>落とし物マッチングアプリ</h1>
 
-        <label>カテゴリ</label>
-        <select id="category">
-            <option>財布</option>
-            <option>スマートフォン</option>
-            <option>傘</option>
-            <option>文房具</option>
-            <option>衣類</option>
-            <option>その他</option>
-        </select>
+                <button type="button" id="showListBtn">
+                    一覧を見る
+                </button>
+            </header>
 
-        <label>拾った場所</label>
-        <input type="text" id="place" required>
+            <h2>落とし物の登録</h2>
 
-        <label>拾った日付</label>
-        <input type="date" id="date" required>
+            <form id="lostForm">
 
-        <label>特徴・備考</label>
-        <textarea id="note"></textarea>
+                <label for="name">落とし物の名前</label>
+                <input type="text" id="name" required>
 
-        <button type="submit">登録する</button>
-    </form>
+                <label for="category">カテゴリ</label>
+                <select id="category">
+                    <option>財布</option>
+                    <option>スマートフォン</option>
+                    <option>傘</option>
+                    <option>文房具</option>
+                    <option>衣類</option>
+                    <option>その他</option>
+                </select>
 
-    <h2>登録された落とし物</h2>
+                <label for="place">拾った場所</label>
+                <input type="text" id="place" required>
 
-    <div id="lostList"></div>
+                <label for="date">拾った日付</label>
+                <input type="date" id="date" required>
+
+                <label for="note">特徴・備考</label>
+                <textarea id="note"></textarea>
+
+                <button type="submit">登録する</button>
+
+            </form>
+
+        </section>
+
+
+        <!-- 画面②：物品一覧画面 -->
+        <section id="listPage" class="page" hidden>
+
+            <header class="page-header">
+                <h1>落とし物一覧</h1>
+
+                <button type="button" id="backToRegisterBtn">
+                    登録画面に戻る
+                </button>
+            </header>
+
+            <div class="search-area">
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="物品名や特徴で検索..."
+                >
+            </div>
+
+            <div id="lostList"></div>
+
+        </section>
+
+
+        <!-- 画面③：物品詳細画面 -->
+        <section id="detailPage" class="page" hidden>
+
+            <header class="page-header">
+                <h1>落とし物の詳細</h1>
+
+                <button type="button" id="backToListFromDetailBtn">
+                    一覧に戻る
+                </button>
+            </header>
+
+            <div id="detailContent"></div>
+
+        </section>
+
+    </main>
 
     <script type="module" src="script.js"></script>
 
