@@ -21,6 +21,15 @@ form {
     border-radius: 8px;
 }
 
+section {
+    margin-bottom: 24px;
+}
+
+button + button {
+    margin-top: 10px;
+    background-color: #555;
+}
+
 label {
     display: block;
     margin-top: 15px;

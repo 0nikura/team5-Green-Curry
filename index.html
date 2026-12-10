@@ -10,37 +10,58 @@
 
     <h1>落とし物マッチングアプリ</h1>
 
-    <h2>落とし物の登録</h2>
+    <section id="authSection">
+        <h2>ログイン</h2>
+        <form id="authForm">
+            <label for="email">メールアドレス</label>
+            <input type="email" id="email" autocomplete="email" required>
 
-    <form id="lostForm">
-        <label>落とし物の名前</label>
-        <input type="text" id="name" required>
+            <label for="password">パスワード（6文字以上）</label>
+            <input type="password" id="password" autocomplete="current-password" minlength="6" required>
 
-        <label>カテゴリ</label>
-        <select id="category">
-            <option>財布</option>
-            <option>スマートフォン</option>
-            <option>傘</option>
-            <option>文房具</option>
-            <option>衣類</option>
-            <option>その他</option>
-        </select>
+            <button type="submit">ログイン</button>
+            <button type="button" id="signUpButton">学生アカウントを作成</button>
+        </form>
+        <p id="authMessage" role="status" aria-live="polite"></p>
+    </section>
 
-        <label>拾った場所</label>
-        <input type="text" id="place" required>
+    <section id="userSection" hidden>
+        <p id="userStatus"></p>
+        <button type="button" id="signOutButton">ログアウト</button>
+    </section>
 
-        <label>拾った日付</label>
-        <input type="date" id="date" required>
+    <main id="appContent" hidden>
+        <h2>落とし物の登録</h2>
 
-        <label>特徴・備考</label>
-        <textarea id="note"></textarea>
+        <form id="lostForm">
+            <label for="name">落とし物の名前</label>
+            <input type="text" id="name" required>
 
-        <button type="submit">登録する</button>
-    </form>
+            <label for="category">カテゴリ</label>
+            <select id="category">
+                <option>財布</option>
+                <option>スマートフォン</option>
+                <option>傘</option>
+                <option>文房具</option>
+                <option>衣類</option>
+                <option>その他</option>
+            </select>
 
-    <h2>登録された落とし物</h2>
+            <label for="place">拾った場所</label>
+            <input type="text" id="place" required>
 
-    <div id="lostList"></div>
+            <label for="date">拾った日付</label>
+            <input type="date" id="date" required>
+
+            <label for="note">特徴・備考</label>
+            <textarea id="note"></textarea>
+
+            <button type="submit">登録する</button>
+        </form>
+
+        <h2>登録された落とし物</h2>
+        <div id="lostList"></div>
+    </main>
 
     <script type="module" src="script.js"></script>
 

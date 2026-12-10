@@ -4,6 +4,9 @@ import { initializeApp } from
 import { getFirestore } from
   "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
+import { getAuth } from
+  "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyA81s_C4CUlgfepl54HweN8at3YFWzzO2c",
   authDomain: "team5-green-curry.firebaseapp.com",
@@ -18,3 +21,4 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 export const db = getFirestore(app);
+export const auth = getAuth(app);
