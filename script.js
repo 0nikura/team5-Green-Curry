@@ -1,4 +1,3 @@
-
 import { auth, db } from "./firebase.js";
 
 import {
@@ -9,13 +8,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
-    collection,
     addDoc,
+    collection,
     doc,
     getDoc,
     onSnapshot,
-    setDoc,
-    serverTimestamp
+    serverTimestamp,
+    setDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const form = document.getElementById("lostForm");
@@ -26,11 +25,21 @@ const authSection = document.getElementById("authSection");
 const userSection = document.getElementById("userSection");
 const userStatus = document.getElementById("userStatus");
 const appContent = document.getElementById("appContent");
-const lostListSection = document.getElementById("lostListSection");
 const signUpButton = document.getElementById("signUpButton");
 const signOutButton = document.getElementById("signOutButton");
+const registerPage = document.getElementById("registerPage");
+const listPage = document.getElementById("listPage");
+const detailPage = document.getElementById("detailPage");
+const detailContent = document.getElementById("detailContent");
+const showListBtn = document.getElementById("showListBtn");
+const backToRegisterBtn = document.getElementById("backToRegisterBtn");
+const backToListFromDetailBtn = document.getElementById("backToListFromDetailBtn");
+const searchInput = document.getElementById("searchInput");
+
+let currentRole = null;
 let stopWatchingItems = null;
 let isSigningUp = false;
+let allItems = [];
 
 function showAuthError(error) {
     console.error("認証エラー：", error);
@@ -39,6 +48,171 @@ function showAuthError(error) {
         userStatus.textContent = message;
     } else {
         authMessage.textContent = message;
+    }
+}
+
+function showPage(page) {
+    if ((page === listPage || page === detailPage) && currentRole !== "staff") {
+        return;
+    }
+
+    registerPage.hidden = true;
+    listPage.hidden = true;
+    detailPage.hidden = true;
+    page.hidden = false;
+}
+
+function renderItems() {
+    lostList.innerHTML = "";
+
+    const keyword = searchInput.value.trim().toLowerCase();
+    const filteredItems = allItems.filter(function(item) {
+        const searchText = [
+            item.name,
+            item.category,
+            item.place,
+            item.note
+        ].join(" ").toLowerCase();
+
+        return searchText.includes(keyword);
+    });
+
+    if (filteredItems.length === 0) {
+        lostList.textContent = "該当する物品がありません。";
+        return;
+    }
+
+    filteredItems.forEach(function(item) {
+        const div = document.createElement("div");
+        div.className = "item";
+
+        const title = document.createElement("h3");
+        title.textContent = item.name;
+
+        const place = document.createElement("p");
+        place.textContent = "拾った場所：" + item.place;
+
+        div.appendChild(title);
+        div.appendChild(place);
+        div.addEventListener("click", function() {
+            showDetailPage(item.id);
+        });
+
+        lostList.appendChild(div);
+    });
+}
+
+function showItems() {
+    if (currentRole !== "staff" || !auth.currentUser) {
+        return;
+    }
+
+    if (stopWatchingItems) {
+        stopWatchingItems();
+    }
+
+    const ownerUid = auth.currentUser.uid;
+    const itemsRef = collection(db, "lost_items");
+    stopWatchingItems = onSnapshot(itemsRef, function(snapshot) {
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff") {
+            return;
+        }
+
+        allItems = snapshot.docs.map(function(itemDoc) {
+            return { id: itemDoc.id, ...itemDoc.data() };
+        });
+        renderItems();
+    }, function(error) {
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff") {
+            return;
+        }
+        console.error("データ取得エラー：", error);
+        lostList.textContent = "落とし物一覧を取得できませんでした。";
+        userStatus.textContent = "落とし物一覧を取得できませんでした。";
+    });
+}
+
+async function showDetailPage(itemId) {
+    if (currentRole !== "staff" || !auth.currentUser) {
+        return;
+    }
+
+    const ownerUid = auth.currentUser.uid;
+    try {
+        const itemSnap = await getDoc(doc(db, "lost_items", itemId));
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff") {
+            return;
+        }
+
+        if (!itemSnap.exists()) {
+            alert("物品が見つかりませんでした。");
+            return;
+        }
+
+        const item = itemSnap.data();
+        detailContent.innerHTML = "";
+
+        const title = document.createElement("h2");
+        title.textContent = item.name;
+        detailContent.appendChild(title);
+
+        [
+            "カテゴリ：" + item.category,
+            "拾った場所：" + item.place,
+            "拾った日付：" + item.date,
+            "特徴・備考：" + item.note
+        ].forEach(function(detail) {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = detail;
+            detailContent.appendChild(paragraph);
+        });
+
+        showPage(detailPage);
+    } catch (error) {
+        if (auth.currentUser?.uid !== ownerUid) {
+            return;
+        }
+        console.error("詳細取得エラー：", error);
+        alert("詳細情報の取得に失敗しました。");
+    }
+}
+
+async function showAuthenticatedUser(user) {
+    appContent.hidden = true;
+    currentRole = null;
+
+    try {
+        const profile = await getDoc(doc(db, "users", user.uid));
+        if (auth.currentUser?.uid !== user.uid) {
+            return;
+        }
+
+        if (!profile.exists()) {
+            userStatus.textContent = "ユーザープロフィールが存在しません。管理者にお問い合わせください。";
+            return;
+        }
+
+        const role = profile.data().role;
+        if (role !== "student" && role !== "staff") {
+            userStatus.textContent = "ユーザープロフィールのroleが不正です。管理者にお問い合わせください。";
+            return;
+        }
+
+        currentRole = role;
+        userStatus.textContent = `ログイン中：${user.email}（${role === "staff" ? "事務職員" : "学生"}）`;
+        showListBtn.hidden = role !== "staff";
+        appContent.hidden = false;
+        showPage(registerPage);
+
+        if (role === "staff") {
+            showItems();
+        }
+    } catch (error) {
+        if (auth.currentUser?.uid !== user.uid) {
+            return;
+        }
+        console.error("ユーザー情報取得エラー：", error);
+        userStatus.textContent = "ユーザー情報を取得できませんでした。通信状況とプロフィール設定をご確認ください。";
     }
 }
 
@@ -56,7 +230,6 @@ authForm.addEventListener("submit", async function(event) {
         showAuthError(error);
     }
 });
-
 
 signUpButton.addEventListener("click", async function() {
     if (isSigningUp || !authForm.reportValidity()) {
@@ -94,93 +267,69 @@ signOutButton.addEventListener("click", async function() {
     }
 });
 
-// Firestoreのデータをリアルタイムで取得
-function showItems() {
-    if (stopWatchingItems) {
-        stopWatchingItems();
+showListBtn.addEventListener("click", function() {
+    showPage(listPage);
+});
+
+backToRegisterBtn.addEventListener("click", function() {
+    showPage(registerPage);
+});
+
+backToListFromDetailBtn.addEventListener("click", function() {
+    showPage(listPage);
+});
+
+searchInput.addEventListener("input", renderItems);
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+    if (!auth.currentUser || (currentRole !== "student" && currentRole !== "staff")) {
+        alert("ログインとプロフィール確認が必要です。");
+        return;
     }
 
-    const itemsRef = collection(db, "lost_items");
+    const item = {
+        name: document.getElementById("name").value,
+        category: document.getElementById("category").value,
+        place: document.getElementById("place").value,
+        date: document.getElementById("date").value,
+        note: document.getElementById("note").value,
+        createdAt: serverTimestamp()
+    };
 
-    stopWatchingItems = onSnapshot(itemsRef, function(snapshot) {
-        lostList.innerHTML = "";
-
-        snapshot.forEach(function(doc) {
-            const item = doc.data();
-
-            const div = document.createElement("div");
-            div.className = "item";
-
-            const title = document.createElement("h3");
-            title.textContent = item.name;
-            div.appendChild(title);
-
-            const details = [
-                "カテゴリ：" + item.category,
-                "拾った場所：" + item.place,
-                "拾った日付：" + item.date,
-                "特徴・備考：" + item.note
-            ];
-
-            details.forEach(function(detail) {
-                const p = document.createElement("p");
-                p.textContent = detail;
-                div.appendChild(p);
-            });
-
-            lostList.appendChild(div);
-        });
-    }, function(error) {
-        console.error("データ取得エラー：", error);
-        lostList.innerHTML = "";
-        userStatus.textContent = "落とし物一覧を取得できませんでした。";
-    });
-}
-
-async function showAuthenticatedUser(user) {
     try {
-        const profile = await getDoc(doc(db, "users", user.uid));
-        if (auth.currentUser?.uid !== user.uid) {
-            return;
-        }
+        const itemRef = await addDoc(collection(db, "lost_items"), item);
+        form.reset();
+        alert("登録が完了しました！");
 
-        if (!profile.exists()) {
-            userStatus.textContent = "ユーザープロフィールが存在しません。管理者にお問い合わせください。";
-            return;
-        }
-
-        const role = profile.data().role;
-        if (role !== "student" && role !== "staff") {
-            userStatus.textContent = "ユーザープロフィールのroleが不正です。管理者にお問い合わせください。";
-            return;
-        }
-
-        userStatus.textContent = `ログイン中：${user.email}（${role === "staff" ? "事務職員" : "学生"}）`;
-        appContent.hidden = false;
-        lostListSection.hidden = role !== "staff";
-        if (role === "staff") {
-            showItems();
+        if (currentRole === "staff") {
+            await showDetailPage(itemRef.id);
         }
     } catch (error) {
-        if (auth.currentUser?.uid !== user.uid) {
-            return;
-        }
-        console.error("ユーザー情報取得エラー：", error);
-        userStatus.textContent = "ユーザー情報を取得できませんでした。通信状況とプロフィール設定をご確認ください。";
+        console.error("登録エラー：", error);
+        alert("登録に失敗しました。");
     }
-}
+});
 
 onAuthStateChanged(auth, async function(user) {
     authMessage.textContent = "";
     authSection.hidden = Boolean(user);
     userSection.hidden = !user;
     appContent.hidden = true;
-    lostListSection.hidden = true;
+    showListBtn.hidden = true;
+    currentRole = null;
+
     if (stopWatchingItems) {
         stopWatchingItems();
         stopWatchingItems = null;
     }
+    allItems = [];
     lostList.innerHTML = "";
+    searchInput.value = "";
+    registerPage.hidden = true;
+    listPage.hidden = true;
+    detailPage.hidden = true;
+    detailContent.innerHTML = "";
 
     if (!user) {
         userStatus.textContent = "";
@@ -193,29 +342,4 @@ onAuthStateChanged(auth, async function(user) {
     }
 
     await showAuthenticatedUser(user);
-});
-
-// 遺失物を登録
-form.addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    const item = {
-        name: document.getElementById("name").value,
-        category: document.getElementById("category").value,
-        place: document.getElementById("place").value,
-        date: document.getElementById("date").value,
-        note: document.getElementById("note").value,
-        createdAt: serverTimestamp()
-    };
-
-    try {
-        await addDoc(collection(db, "lost_items"), item);
-
-        form.reset();
-
-        alert("登録しました！");
-    } catch (error) {
-        console.error("登録エラー：", error);
-        alert("登録に失敗しました。");
-    }
 });
