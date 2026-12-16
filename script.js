@@ -62,6 +62,16 @@ const inquiryFilter = document.getElementById("inquiryFilter");
 const showInquiryListBtn = document.getElementById("showInquiryListBtn");
 const backFromInquiryListBtn = document.getElementById("backFromInquiryListBtn");
 
+const filterCategory = document.getElementById("filterCategory");
+const filterPlace = document.getElementById("filterPlace");
+const filterDateFrom = document.getElementById("filterDateFrom");
+const filterDateTo = document.getElementById("filterDateTo");
+const filterUploaded = document.getElementById("filterUploaded");
+const filterHasImage = document.getElementById("filterHasImage");
+const sortOrder = document.getElementById("sortOrder");
+const clearFilterBtn = document.getElementById("clearFilterBtn");
+const resultCount = document.getElementById("resultCount");
+
 // 選択された写真を保存
 let selectedImageFile = null;
 let previewUrl = null;
@@ -212,11 +222,57 @@ function showPage(page) {
     page.hidden = false;
 }
 
-function renderItems() {
-    lostList.innerHTML = "";
+// 登録フォームのカテゴリを絞り込み用の選択肢にコピー
+document.querySelectorAll("#category option").forEach(function(option) {
+    const copy = document.createElement("option");
+    copy.value = option.value;
+    copy.textContent = option.textContent;
+    filterCategory.appendChild(copy);
+});
 
+function toLocalDateString(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+// 登録日時を YYYY-MM-DD にする（取得前は null）
+function getUploadedDateString(item) {
+    if (!item.createdAt || !item.createdAt.toDate) {
+        return null;
+    }
+    return toLocalDateString(item.createdAt.toDate());
+}
+
+// 登録日の選択肢から「この日以降」の日付を求める
+function getUploadedFromDate() {
+    const days = { today: 0, week: 6, month: 29 }[filterUploaded.value];
+    if (days === undefined) {
+        return null;
+    }
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+    return toLocalDateString(date);
+}
+
+function getCreatedTime(item) {
+    // 登録直後は createdAt が null なので、最新として扱う
+    return item.createdAt && item.createdAt.toMillis
+        ? item.createdAt.toMillis()
+        : Date.now();
+}
+
+function getFilteredItems() {
     const keyword = searchInput.value.trim().toLowerCase();
-    const filteredItems = allItems.filter(function(item) {
+    const category = filterCategory.value;
+    const place = filterPlace.value.trim().toLowerCase();
+    const dateFrom = filterDateFrom.value;
+    const dateTo = filterDateTo.value;
+    const uploadedFrom = getUploadedFromDate();
+    const hasImageOnly = filterHasImage.checked;
+
+    const result = allItems.filter(function(item) {
         const searchText = [
             item.name,
             item.category,
@@ -224,8 +280,52 @@ function renderItems() {
             item.note
         ].join(" ").toLowerCase();
 
-        return searchText.includes(keyword);
+        if (!searchText.includes(keyword)) {
+            return false;
+        }
+        if (category && item.category !== category) {
+            return false;
+        }
+        if (place && !(item.place || "").toLowerCase().includes(place)) {
+            return false;
+        }
+        // item.date は "YYYY-MM-DD" なので文字列のまま比較できる
+        if (dateFrom && (!item.date || item.date < dateFrom)) {
+            return false;
+        }
+        if (dateTo && (!item.date || item.date > dateTo)) {
+            return false;
+        }
+        if (uploadedFrom) {
+            const uploaded = getUploadedDateString(item);
+            if (!uploaded || uploaded < uploadedFrom) {
+                return false;
+            }
+        }
+        if (hasImageOnly && !item.imageUrl) {
+            return false;
+        }
+        return true;
     });
+
+    result.sort(function(a, b) {
+        if (sortOrder.value === "found-desc") {
+            return (b.date || "").localeCompare(a.date || "");
+        }
+        if (sortOrder.value === "created-asc") {
+            return getCreatedTime(a) - getCreatedTime(b);
+        }
+        return getCreatedTime(b) - getCreatedTime(a);
+    });
+
+    return result;
+}
+
+function renderItems() {
+    lostList.innerHTML = "";
+
+    const filteredItems = getFilteredItems();
+    resultCount.textContent = `${filteredItems.length}件 / 全${allItems.length}件`;
 
     if (filteredItems.length === 0) {
         lostList.textContent = "該当する物品がありません。";
@@ -644,6 +744,31 @@ backToListFromDetailBtn.addEventListener("click", function() {
 });
 
 searchInput.addEventListener("input", renderItems);
+
+[
+    filterCategory,
+    filterPlace,
+    filterDateFrom,
+    filterDateTo,
+    filterUploaded,
+    filterHasImage,
+    sortOrder
+].forEach(function(element) {
+    const eventName = element.type === "text" ? "input" : "change";
+    element.addEventListener(eventName, renderItems);
+});
+
+clearFilterBtn.addEventListener("click", function() {
+    searchInput.value = "";
+    filterCategory.value = "";
+    filterPlace.value = "";
+    filterDateFrom.value = "";
+    filterDateTo.value = "";
+    filterUploaded.value = "all";
+    filterHasImage.checked = false;
+    sortOrder.value = "created-desc";
+    renderItems();
+});
 
 showContactBtn.addEventListener("click", function() {
     showPage(contactPage);

@@ -595,3 +595,74 @@ button:active {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+/* 絞り込みパネル */
+.filter-panel {
+    margin-bottom: 20px;
+    padding: 14px 18px;
+    background-color: #f7f9fb;
+    border: 1px solid #dce2e9;
+    border-radius: 8px;
+}
+
+.filter-panel summary {
+    cursor: pointer;
+    font-weight: bold;
+    color: #26364a;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.filter-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    grid-column: 1 / -1;
+}
+
+.filter-check input {
+    width: auto;
+}
+
+.filter-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+#clearFilterBtn {
+    width: auto;
+    padding: 6px 14px;
+    font-size: 12px;
+    background-color: #ffffff;
+    color: #26364a;
+    border: 1px solid #26364a;
+}
+
+#clearFilterBtn:hover {
+    background-color: #e8edf3;
+}
+
+#resultCount {
+    font-size: 13px;
+    color: #687588;
+}
+
+@media (max-width: 600px) {
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+}
