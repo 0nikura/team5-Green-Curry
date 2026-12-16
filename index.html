@@ -31,6 +31,8 @@
 
         <section id="userSection" hidden>
             <p id="userStatus" role="status" aria-live="polite"></p>
+            <button type="button" id="showInquiryListBtn" hidden>問い合わせ管理</button>
+            <button type="button" id="showContactBtn">お問い合わせ</button>
             <button type="button" id="signOutButton">ログアウト</button>
         </section>
 
@@ -120,6 +122,49 @@
                 </header>
 
                 <div id="detailContent"></div>
+            </section>
+
+            <section id="contactPage" class="page" hidden>
+                <header class="page-header">
+                    <h1>お問い合わせ</h1>
+                    <button type="button" id="backFromContactBtn">戻る</button>
+                </header>
+
+                <form id="contactForm">
+                    <label for="contactEmail">返信先メールアドレス</label>
+                    <input type="email" id="contactEmail" readonly>
+
+                    <label for="contactType">お問い合わせの種類</label>
+                    <select id="contactType">
+                        <option>落とし物について</option>
+                        <option>登録・削除について</option>
+                        <option>アカウントについて</option>
+                        <option>その他</option>
+                    </select>
+
+                    <label for="contactMessage">お問い合わせ内容</label>
+                    <textarea id="contactMessage" maxlength="1000" required></textarea>
+                    <p id="contactCount">0 / 1000</p>
+
+                    <button type="submit">送信する</button>
+                </form>
+            </section>
+            <section id="inquiryListPage" class="page" hidden>
+                <header class="page-header">
+                    <h1>お問い合わせ一覧</h1>
+                    <button type="button" id="backFromInquiryListBtn">戻る</button>
+                </header>
+
+                <div class="search-area">
+                    <label for="inquiryFilter">表示する状態</label>
+                    <select id="inquiryFilter">
+                        <option value="new">未対応</option>
+                        <option value="done">対応済み</option>
+                        <option value="all">すべて</option>
+                    </select>
+                </div>
+
+                <div id="inquiryList"></div>
             </section>
         </main>
     </div>

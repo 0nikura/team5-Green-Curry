@@ -450,3 +450,148 @@ button:active {
 .remove-image-button:hover {
     background-color: #c0392b;
 }
+
+/* お問い合わせ画面 */
+#showContactBtn {
+    flex-shrink: 0;
+    width: auto;
+    margin: 0;
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+#backFromContactBtn {
+    width: auto;
+    flex-shrink: 0;
+    padding: 7px 12px;
+    font-size: 12px;
+    background-color: #ffffff;
+    color: #26364a;
+    border: 1px solid #d5dce5;
+    white-space: nowrap;
+}
+
+#backFromContactBtn:hover {
+    background-color: #e9edf2;
+}
+
+#contactEmail[readonly] {
+    background-color: #f0f3f6;
+    color: #687588;
+}
+
+#contactCount {
+    margin: 0;
+    font-size: 12px;
+    color: #687588;
+    text-align: right;
+}
+
+#contactForm button[type="submit"] {
+    background-color: #ffffff;
+    color: #26364a;
+    border: 1px solid #26364a;
+}
+
+#contactForm button[type="submit"]:hover {
+    background-color: #e8edf3;
+}
+
+/* お問い合わせ管理（職員用） */
+#showInquiryListBtn,
+#backFromInquiryListBtn {
+    flex-shrink: 0;
+    width: auto;
+    margin: 0;
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+#backFromInquiryListBtn {
+    background-color: #ffffff;
+    color: #26364a;
+    border: 1px solid #d5dce5;
+    white-space: nowrap;
+}
+
+#backFromInquiryListBtn:hover {
+    background-color: #e9edf2;
+}
+
+#userSection {
+    flex-wrap: wrap;
+}
+
+#inquiryList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.inquiry-item {
+    background-color: #ffffff;
+    border: 1px solid #dce2e9;
+    border-left: 4px solid #367b5b;
+    border-radius: 7px;
+    padding: 16px 18px;
+}
+
+.inquiry-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.status-badge {
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.status-new {
+    background-color: #fdeaea;
+    color: #a12622;
+}
+
+.status-done {
+    background-color: #e3f2ea;
+    color: #285f45;
+}
+
+.inquiry-meta {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: #687588;
+}
+
+.inquiry-message {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    background-color: #f7f9fb;
+    border: 1px solid #e3e8ee;
+    border-radius: 5px;
+    font-size: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.inquiry-toggle-button {
+    width: auto;
+    padding: 6px 14px;
+    font-size: 12px;
+    background-color: #ffffff;
+    color: #26364a;
+    border: 1px solid #26364a;
+}
+
+.inquiry-toggle-button:hover {
+    background-color: #e8edf3;
+}
+
+.inquiry-toggle-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

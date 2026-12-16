@@ -14,9 +14,12 @@ import {
     doc,
     getDoc,
     onSnapshot,
+    orderBy,
+    query,
     serverTimestamp,
     setDoc,
-    deleteDoc
+    deleteDoc,
+    updateDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const form = document.getElementById("lostForm");
@@ -44,6 +47,21 @@ const imagePreviewArea = document.getElementById("imagePreviewArea");
 const imagePreview = document.getElementById("imagePreview");
 const removeImageButton = document.getElementById("removeImageButton");
 
+const contactPage = document.getElementById("contactPage");
+const contactForm = document.getElementById("contactForm");
+const contactEmail = document.getElementById("contactEmail");
+const contactType = document.getElementById("contactType");
+const contactMessage = document.getElementById("contactMessage");
+const contactCount = document.getElementById("contactCount");
+const showContactBtn = document.getElementById("showContactBtn");
+const backFromContactBtn = document.getElementById("backFromContactBtn");
+
+const inquiryListPage = document.getElementById("inquiryListPage");
+const inquiryList = document.getElementById("inquiryList");
+const inquiryFilter = document.getElementById("inquiryFilter");
+const showInquiryListBtn = document.getElementById("showInquiryListBtn");
+const backFromInquiryListBtn = document.getElementById("backFromInquiryListBtn");
+
 // 選択された写真を保存
 let selectedImageFile = null;
 let previewUrl = null;
@@ -52,6 +70,8 @@ let currentRole = null;
 let stopWatchingItems = null;
 let isSigningUp = false;
 let allItems = [];
+let allInquiries = [];
+let stopWatchingInquiries = null;
 
 // Supabase Storage に写真をアップロード
 async function uploadImage(file) {
@@ -151,7 +171,11 @@ cameraFile.addEventListener("change", function() {
 removeImageButton.addEventListener("click", function () {
     imageFile.value = "";
     cameraFile.value = "";
-
+    selectedImageFile = null;
+    if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+    }
     imagePreview.src = "";
     imagePreviewArea.hidden = true;
 });
@@ -167,18 +191,24 @@ function showAuthError(error) {
 }
 
 function showPage(page) {
-    // 詳細画面はログイン済みの学生と職員が表示できる
     if (
-        page === detailPage &&
+        (page === detailPage || page === contactPage) &&
         currentRole !== "staff" &&
         currentRole !== "student"
     ) {
         return;
     }
 
+    // お問い合わせ一覧は職員のみ
+    if (page === inquiryListPage && currentRole !== "staff") {
+        return;
+    }
+
     registerPage.hidden = true;
     listPage.hidden = true;
     detailPage.hidden = true;
+    contactPage.hidden = true;
+    inquiryListPage.hidden = true;
     page.hidden = false;
 }
 
@@ -328,6 +358,121 @@ function showItems() {
     });
 }
 
+function formatDateTime(timestamp) {
+    // 送信直後は createdAt がまだ null のことがある
+    if (!timestamp || !timestamp.toDate) {
+        return "送信中...";
+    }
+    return timestamp.toDate().toLocaleString("ja-JP");
+}
+
+function renderInquiries() {
+    inquiryList.innerHTML = "";
+
+    const filter = inquiryFilter.value;
+    const filtered = allInquiries.filter(function(inquiry) {
+        return filter === "all" || inquiry.status === filter;
+    });
+
+    if (filtered.length === 0) {
+        inquiryList.textContent = "該当するお問い合わせはありません。";
+        return;
+    }
+
+    filtered.forEach(function(inquiry) {
+        const card = document.createElement("div");
+        card.className = "inquiry-item";
+
+        const header = document.createElement("div");
+        header.className = "inquiry-header";
+
+        const badge = document.createElement("span");
+        const isDone = inquiry.status === "done";
+        badge.className = "status-badge " + (isDone ? "status-done" : "status-new");
+        badge.textContent = isDone ? "対応済み" : "未対応";
+
+        const type = document.createElement("strong");
+        type.textContent = inquiry.type;
+
+        header.appendChild(badge);
+        header.appendChild(type);
+
+        const meta = document.createElement("p");
+        meta.className = "inquiry-meta";
+        meta.textContent =
+            formatDateTime(inquiry.createdAt) + " / " +
+            inquiry.email + "（" +
+            (inquiry.role === "staff" ? "事務職員" : "学生") + "）";
+
+        const message = document.createElement("p");
+        message.className = "inquiry-message";
+        message.textContent = inquiry.message;
+
+        const toggleButton = document.createElement("button");
+        toggleButton.type = "button";
+        toggleButton.className = "inquiry-toggle-button";
+        toggleButton.textContent = isDone ? "未対応に戻す" : "対応済みにする";
+        toggleButton.addEventListener("click", function() {
+            updateInquiryStatus(inquiry.id, isDone ? "new" : "done", toggleButton);
+        });
+
+        card.appendChild(header);
+        card.appendChild(meta);
+        card.appendChild(message);
+        card.appendChild(toggleButton);
+        inquiryList.appendChild(card);
+    });
+}
+
+async function updateInquiryStatus(inquiryId, status, button) {
+    if (currentRole !== "staff" || !auth.currentUser) {
+        alert("操作する権限がありません。");
+        return;
+    }
+
+    button.disabled = true;
+    try {
+        await updateDoc(doc(db, "inquiries", inquiryId), { status: status });
+    } catch (error) {
+        console.error("ステータス更新エラー：", error);
+        alert("更新に失敗しました。");
+        button.disabled = false;
+    }
+}
+
+function showInquiries() {
+    if (currentRole !== "staff" || !auth.currentUser) {
+        return;
+    }
+
+    if (stopWatchingInquiries) {
+        stopWatchingInquiries();
+    }
+
+    const ownerUid = auth.currentUser.uid;
+    const inquiriesQuery = query(
+        collection(db, "inquiries"),
+        orderBy("createdAt", "desc")
+    );
+
+    stopWatchingInquiries = onSnapshot(inquiriesQuery, function(snapshot) {
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff") {
+            return;
+        }
+
+        allInquiries = snapshot.docs.map(function(inquiryDoc) {
+            return { id: inquiryDoc.id, ...inquiryDoc.data() };
+        });
+        renderInquiries();
+    }, function(error) {
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff") {
+            return;
+        }
+        console.error("お問い合わせ取得エラー：", error);
+        inquiryList.textContent = "お問い合わせ一覧を取得できませんでした。";
+    });
+}
+
 async function showDetailPage(itemId) {
     if (
         (currentRole !== "staff" && currentRole !== "student") ||
@@ -391,6 +536,7 @@ async function showDetailPage(itemId) {
 async function showAuthenticatedUser(user) {
     appContent.hidden = true;
     currentRole = null;
+    showInquiryListBtn.hidden = true;
 
     try {
         const profile = await getDoc(doc(db, "users", user.uid));
@@ -410,6 +556,7 @@ async function showAuthenticatedUser(user) {
         }
 
         currentRole = role;
+        contactEmail.value = user.email;
         userStatus.textContent = `ログイン中：${user.email}（${role === "staff" ? "事務職員" : "学生"}）`;
         // 学生と職員の両方に一覧ボタンを表示
         showListBtn.hidden = false;
@@ -419,6 +566,11 @@ async function showAuthenticatedUser(user) {
 
         // 学生と職員の両方で落とし物一覧を取得
         showItems();
+        // 職員のみ、お問い合わせ管理ボタンと一覧の取得を有効にする
+        if (role === "staff") {
+            showInquiryListBtn.hidden = false;
+            showInquiries();
+        }
     } catch (error) {
         if (auth.currentUser?.uid !== user.uid) {
             return;
@@ -492,6 +644,70 @@ backToListFromDetailBtn.addEventListener("click", function() {
 });
 
 searchInput.addEventListener("input", renderItems);
+
+showContactBtn.addEventListener("click", function() {
+    showPage(contactPage);
+});
+
+showInquiryListBtn.addEventListener("click", function() {
+    showPage(inquiryListPage);
+});
+
+backFromInquiryListBtn.addEventListener("click", function() {
+    showPage(registerPage);
+});
+
+inquiryFilter.addEventListener("change", renderInquiries);
+
+backFromContactBtn.addEventListener("click", function() {
+    showPage(registerPage);
+});
+
+contactMessage.addEventListener("input", function() {
+    contactCount.textContent = contactMessage.value.length + " / 1000";
+});
+
+contactForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    if (!auth.currentUser || (currentRole !== "student" && currentRole !== "staff")) {
+        alert("ログインとプロフィール確認が必要です。");
+        return;
+    }
+
+    const message = contactMessage.value.trim();
+    if (!message) {
+        alert("お問い合わせ内容を入力してください。");
+        return;
+    }
+
+    const submitButton = contactForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+
+    try {
+        await addDoc(collection(db, "inquiries"), {
+            uid: auth.currentUser.uid,
+            email: auth.currentUser.email,
+            role: currentRole,
+            type: contactType.value,
+            message: message,
+            status: "new",
+            createdAt: serverTimestamp()
+        });
+
+        contactForm.reset();
+        contactEmail.value = auth.currentUser.email;
+        contactCount.textContent = "0 / 1000";
+
+        alert("お問い合わせを送信しました。");
+        showPage(registerPage);
+    } catch (error) {
+        console.error("お問い合わせ送信エラー：", error);
+        alert("送信に失敗しました。時間をおいて再度お試しください。");
+    } finally {
+        submitButton.disabled = false;
+    }
+});
 
 form.addEventListener("submit", async function(event) {
     event.preventDefault();
@@ -588,6 +804,14 @@ onAuthStateChanged(auth, async function(user) {
         if (stopWatchingItems) {
             stopWatchingItems();
             stopWatchingItems = null;
+        }
+        
+        allInquiries = [];
+        showInquiryListBtn.hidden = true;
+
+        if (stopWatchingInquiries) {
+            stopWatchingInquiries();
+            stopWatchingInquiries = null;
         }
 
         userStatus.textContent = "";
