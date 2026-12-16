@@ -366,3 +366,87 @@ button:active {
 #userSection[hidden] {
     display: none !important;
 }
+
+/* 写真選択エリア */
+.image-input-area {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.image-input-area input {
+    margin-bottom: 8px;
+}
+
+/* 写真プレビュー */
+#imagePreviewArea {
+    margin-top: 10px;
+}
+
+#imagePreviewArea img {
+    display: block;
+    max-width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    border-radius: 8px;
+    border: 1px solid #dce2e9;
+}
+
+#detailContent img.detail-image {
+    display: block !important;
+    width: 180px !important;
+    height: 180px !important;
+    max-width: 250px !important;
+    max-height: 250px !important;
+    object-fit: contain !important;
+    margin: 15px auto !important;
+    border: 1px solid #dce2e9;
+    border-radius: 8px;
+}
+
+#lostList .item img {
+    display: block !important;
+    width: 100px !important;
+    height: 100px !important;
+    max-width: 100px !important;
+    max-height: 100px !important;
+    object-fit: contain !important;
+    flex-shrink: 0;
+    margin: 0 12px 0 0;
+    border-radius: 6px;
+}
+
+.preview-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+#imagePreview {
+    display: block;
+    max-width: 200px;
+    max-height: 200px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.remove-image-button {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 4px;
+    background-color: #e74c3c;
+    color: white;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.remove-image-button:hover {
+    background-color: #c0392b;
+}

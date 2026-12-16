@@ -1,4 +1,5 @@
 import { auth, db } from "./firebase.js";
+import { supabase } from "./supabase.js";
 
 import {
     createUserWithEmailAndPassword,
@@ -36,11 +37,124 @@ const showListBtn = document.getElementById("showListBtn");
 const backToRegisterBtn = document.getElementById("backToRegisterBtn");
 const backToListFromDetailBtn = document.getElementById("backToListFromDetailBtn");
 const searchInput = document.getElementById("searchInput");
+// 写真関連の要素
+const imageFile = document.getElementById("imageFile");
+const cameraFile = document.getElementById("cameraFile");
+const imagePreviewArea = document.getElementById("imagePreviewArea");
+const imagePreview = document.getElementById("imagePreview");
+const removeImageButton = document.getElementById("removeImageButton");
+
+// 選択された写真を保存
+let selectedImageFile = null;
+let previewUrl = null;
 
 let currentRole = null;
 let stopWatchingItems = null;
 let isSigningUp = false;
 let allItems = [];
+
+// Supabase Storage に写真をアップロード
+async function uploadImage(file) {
+
+    if (!file) {
+        return null;
+    }
+
+    // ファイル形式から拡張子を取得
+    const extensions = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp"
+    };
+
+    const extension = extensions[file.type];
+
+    // 保存先のファイルパスを作成
+    const filePath = `${crypto.randomUUID()}.${extension}`;
+
+    // Supabase Storage にアップロード
+    const { error } = await supabase
+        .storage
+        .from("lost-item-images")
+        .upload(filePath, file, {
+            contentType: file.type,
+            upsert: false
+        });
+
+    if (error) {
+        throw error;
+    }
+
+    // 公開URLを取得
+    const { data } = supabase
+        .storage
+        .from("lost-item-images")
+        .getPublicUrl(filePath);
+
+    return {
+        url: data.publicUrl,
+        path: filePath
+    };
+}
+
+// 写真を選択したときの処理
+function handleImageSelection(file, input) {
+
+    if (!file) {
+        return;
+    }
+
+    // ファイル形式を確認
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+        alert("JPEG、PNG、WebP形式の画像を選択してください。");
+        input.value = "";
+        return;
+    }
+
+    // ファイルサイズを確認（5MB）
+    if (file.size > 5 * 1024 * 1024) {
+        alert("写真のサイズは5MB以下にしてください。");
+        input.value = "";
+        return;
+    }
+
+    // 前のプレビューURLを解放
+    if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+    }
+
+    selectedImageFile = file;
+    previewUrl = URL.createObjectURL(file);
+
+    imagePreview.src = previewUrl;
+    imagePreviewArea.hidden = false;
+}
+
+// ファイルから写真を選択
+imageFile.addEventListener("change", function() {
+    cameraFile.value = "";
+    handleImageSelection(imageFile.files[0], imageFile);
+});
+
+// カメラで写真を撮影
+cameraFile.addEventListener("change", function() {
+    imageFile.value = "";
+    handleImageSelection(cameraFile.files[0], cameraFile);
+});
+
+removeImageButton.addEventListener("click", function () {
+    imageFile.value = "";
+    cameraFile.value = "";
+
+    imagePreview.src = "";
+    imagePreviewArea.hidden = true;
+});
 
 function showAuthError(error) {
     console.error("認証エラー：", error);
@@ -53,7 +167,12 @@ function showAuthError(error) {
 }
 
 function showPage(page) {
-    if ((page === listPage || page === detailPage) && currentRole !== "staff") {
+    // 詳細画面はログイン済みの学生と職員が表示できる
+    if (
+        page === detailPage &&
+        currentRole !== "staff" &&
+        currentRole !== "student"
+    ) {
         return;
     }
 
@@ -86,6 +205,16 @@ function renderItems() {
     filteredItems.forEach(function(item) {
         const div = document.createElement("div");
         div.className = "item";
+
+        // 写真がある場合は一覧に表示
+        if (item.imageUrl) {
+            const img = document.createElement("img");
+            img.src = item.imageUrl;
+            img.alt = item.name;
+            img.className = "item-thumbnail";
+
+            div.appendChild(img);
+        }
 
         const title = document.createElement("h3");
         title.textContent = item.name;
@@ -124,32 +253,53 @@ function renderItems() {
     });
 }
 
-// 落とし物を削除する
 async function deleteItem(itemId) {
     if (currentRole !== "staff" || !auth.currentUser) {
         alert("削除する権限がありません。");
         return;
     }
 
-    const confirmDelete = confirm(
-        "この物品を削除してもよろしいですか？"
-    );
-
-    if (!confirmDelete) {
+    if (!confirm("この物品を削除してもよろしいですか？")) {
         return;
     }
 
     try {
-        await deleteDoc(doc(db, "lost_items", itemId));
+        const itemRef = doc(db, "lost_items", itemId);
+        const itemSnap = await getDoc(itemRef);
+
+        if (!itemSnap.exists()) {
+            alert("物品が見つかりませんでした。");
+            return;
+        }
+
+        const item = itemSnap.data();
+
+        if (item.imagePath) {
+            const { error } = await supabase.storage
+                .from("lost-item-images")
+                .remove([item.imagePath]);
+
+            if (error) {
+                throw error;
+            }
+        }
+
+        await deleteDoc(itemRef);
+
         alert("削除が完了しました。");
+
     } catch (error) {
         console.error("削除エラー：", error);
-        alert("削除に失敗しました。");
+        alert("削除に失敗しました：" + error.message);
     }
 }
 
+
 function showItems() {
-    if (currentRole !== "staff" || !auth.currentUser) {
+    if (
+        (currentRole !== "staff" && currentRole !== "student") ||
+        !auth.currentUser
+    ) {
         return;
     }
 
@@ -160,7 +310,7 @@ function showItems() {
     const ownerUid = auth.currentUser.uid;
     const itemsRef = collection(db, "lost_items");
     stopWatchingItems = onSnapshot(itemsRef, function(snapshot) {
-        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff") {
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff" && currentRole !== "student") {
             return;
         }
 
@@ -169,7 +319,7 @@ function showItems() {
         });
         renderItems();
     }, function(error) {
-        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff") {
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff" && currentRole !== "student") {
             return;
         }
         console.error("データ取得エラー：", error);
@@ -179,14 +329,20 @@ function showItems() {
 }
 
 async function showDetailPage(itemId) {
-    if (currentRole !== "staff" || !auth.currentUser) {
+    if (
+        (currentRole !== "staff" && currentRole !== "student") ||
+        !auth.currentUser
+    ) {
         return;
     }
 
     const ownerUid = auth.currentUser.uid;
     try {
         const itemSnap = await getDoc(doc(db, "lost_items", itemId));
-        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff") {
+        if (
+            auth.currentUser?.uid !== ownerUid ||
+            (currentRole !== "staff" && currentRole !== "student")
+        ) {
             return;
         }
 
@@ -197,6 +353,15 @@ async function showDetailPage(itemId) {
 
         const item = itemSnap.data();
         detailContent.innerHTML = "";
+
+        // 写真がある場合は詳細画面に表示
+        if (item.imageUrl) {
+            const img = document.createElement("img");
+            img.src = item.imageUrl;
+            img.alt = item.name;
+            img.className = "detail-image";
+            detailContent.appendChild(img);
+        }
 
         const title = document.createElement("h2");
         title.textContent = item.name;
@@ -246,13 +411,14 @@ async function showAuthenticatedUser(user) {
 
         currentRole = role;
         userStatus.textContent = `ログイン中：${user.email}（${role === "staff" ? "事務職員" : "学生"}）`;
-        showListBtn.hidden = role !== "staff";
+        // 学生と職員の両方に一覧ボタンを表示
+        showListBtn.hidden = false;
+
         appContent.hidden = false;
         showPage(registerPage);
 
-        if (role === "staff") {
-            showItems();
-        }
+        // 学生と職員の両方で落とし物一覧を取得
+        showItems();
     } catch (error) {
         if (auth.currentUser?.uid !== user.uid) {
             return;
@@ -329,63 +495,102 @@ searchInput.addEventListener("input", renderItems);
 
 form.addEventListener("submit", async function(event) {
     event.preventDefault();
+
     if (!auth.currentUser || (currentRole !== "student" && currentRole !== "staff")) {
         alert("ログインとプロフィール確認が必要です。");
         return;
     }
 
-    const item = {
-        name: document.getElementById("name").value,
-        category: document.getElementById("category").value,
-        place: document.getElementById("place").value,
-        date: document.getElementById("date").value,
-        note: document.getElementById("note").value,
-        createdAt: serverTimestamp()
-    };
+    let uploadedImagePath = null;
 
     try {
-        const itemRef = await addDoc(collection(db, "lost_items"), item);
+        // 写真をアップロード
+        const imageData = await uploadImage(selectedImageFile);
+
+        if (imageData) {
+            uploadedImagePath = imageData.path;
+        }
+
+        // 登録するデータ
+        const item = {
+            name: document.getElementById("name").value,
+            category: document.getElementById("category").value,
+            place: document.getElementById("place").value,
+            date: document.getElementById("date").value,
+            note: document.getElementById("note").value,
+            imageUrl: imageData ? imageData.url : null,
+            imagePath: imageData ? imageData.path : null,
+            createdAt: serverTimestamp()
+        };
+
+        const itemRef = await addDoc(
+            collection(db, "lost_items"),
+            item
+        );
+
+        // フォームと写真プレビューをリセット
         form.reset();
+        selectedImageFile = null;
+
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+
+        imagePreview.src = "";
+        imagePreviewArea.hidden = true;
+
         alert("登録が完了しました！");
 
         if (currentRole === "staff") {
             await showDetailPage(itemRef.id);
         }
+
     } catch (error) {
         console.error("登録エラー：", error);
+
+        // Firestore 登録失敗時、アップロード済み写真を削除
+        if (uploadedImagePath) {
+            const { error: deleteError } = await supabase
+                .storage
+                .from("lost-item-images")
+                .remove([uploadedImagePath]);
+
+            if (deleteError) {
+                console.error("写真削除エラー：", deleteError);
+            }
+        }
+
         alert("登録に失敗しました。");
     }
 });
 
+
+// ログイン状態を監視
 onAuthStateChanged(auth, async function(user) {
-    authMessage.textContent = "";
-    authSection.hidden = Boolean(user);
-    userSection.hidden = !user;
-    appContent.hidden = true;
-    showListBtn.hidden = true;
-    currentRole = null;
 
-    if (stopWatchingItems) {
-        stopWatchingItems();
-        stopWatchingItems = null;
-    }
-    allItems = [];
-    lostList.innerHTML = "";
-    searchInput.value = "";
-    registerPage.hidden = true;
-    listPage.hidden = true;
-    detailPage.hidden = true;
-    detailContent.innerHTML = "";
+    if (user) {
+        // ログイン済み
+        authSection.hidden = true;
+        userSection.hidden = false;
 
-    if (!user) {
+        await showAuthenticatedUser(user);
+
+    } else {
+        // ログアウト状態
+        authSection.hidden = false;
+        userSection.hidden = true;
+        appContent.hidden = true;
+
+        currentRole = null;
+        allItems = [];
+
+        if (stopWatchingItems) {
+            stopWatchingItems();
+            stopWatchingItems = null;
+        }
+
         userStatus.textContent = "";
-        return;
+        authMessage.textContent = "";
     }
-
-    if (isSigningUp) {
-        userStatus.textContent = "学生プロフィールを設定しています。";
-        return;
-    }
-
-    await showAuthenticatedUser(user);
 });

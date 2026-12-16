@@ -64,7 +64,39 @@
                     <label for="note">特徴・備考</label>
                     <textarea id="note"></textarea>
 
+                    <!-- 写真の登録 -->
+                    <label>写真</label>
+
+                    <div class="image-input-area">
+                        <label for="imageFile">写真を選択</label>
+                        <input
+                            type="file"
+                            id="imageFile"
+                            accept="image/jpeg,image/png,image/webp"
+                        >
+
+                        <label for="cameraFile">カメラで撮影</label>
+                        <input
+                            type="file"
+                            id="cameraFile"
+                            accept="image/*"
+                            capture="environment"
+                        >
+                    </div>
+
+                    <div id="imagePreviewArea" hidden>
+                        <p>写真プレビュー</p>
+
+                        <div class="preview-wrapper">
+                            <img id="imagePreview" alt="写真プレビュー">
+
+                            <button type="button" id="removeImageButton" 
+                                    class="remove-image-button">×</button>
+                        </div>
+                    </div>
+
                     <button type="submit">登録する</button>
+
                 </form>
             </section>
 
