@@ -14,7 +14,8 @@ import {
     getDoc,
     onSnapshot,
     serverTimestamp,
-    setDoc
+    setDoc,
+    deleteDoc
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const form = document.getElementById("lostForm");
@@ -92,14 +93,59 @@ function renderItems() {
         const place = document.createElement("p");
         place.textContent = "拾った場所：" + item.place;
 
-        div.appendChild(title);
-        div.appendChild(place);
+        // 物品情報をまとめる
+        const info = document.createElement("div");
+        info.className = "item-info";
+
+        info.appendChild(title);
+        info.appendChild(place);
+
+        div.appendChild(info);
+
+        // 職員のみ削除ボタンを表示
+        if (currentRole === "staff") {
+            const deleteButton = document.createElement("button");
+            deleteButton.textContent = "削除";
+            deleteButton.className = "delete-button";
+
+            deleteButton.addEventListener("click", function(event) {
+                event.stopPropagation();
+                deleteItem(item.id);
+            });
+
+            div.appendChild(deleteButton);
+        }
+
         div.addEventListener("click", function() {
             showDetailPage(item.id);
         });
 
         lostList.appendChild(div);
     });
+}
+
+// 落とし物を削除する
+async function deleteItem(itemId) {
+    if (currentRole !== "staff" || !auth.currentUser) {
+        alert("削除する権限がありません。");
+        return;
+    }
+
+    const confirmDelete = confirm(
+        "この物品を削除してもよろしいですか？"
+    );
+
+    if (!confirmDelete) {
+        return;
+    }
+
+    try {
+        await deleteDoc(doc(db, "lost_items", itemId));
+        alert("削除が完了しました。");
+    } catch (error) {
+        console.error("削除エラー：", error);
+        alert("削除に失敗しました。");
+    }
 }
 
 function showItems() {

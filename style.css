@@ -301,3 +301,68 @@ button:active {
     border-radius: 6px;
     font-size: 14px;
 }
+
+
+/* 物品一覧のレイアウト */
+.item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+/* 左側の物品情報 */
+.item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+/* 削除ボタン */
+.delete-button {
+    flex-shrink: 0;
+    width: auto;
+    padding: 5px 14px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #ffffff;
+    background-color: green;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+/* マウスを乗せたとき */
+.delete-button:hover {
+    background-color: red;
+}
+
+/* ログイン情報とログアウトボタン */
+#userSection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+/* ログイン中のユーザー情報 */
+#userStatus {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+/* ログアウトボタン */
+#signOutButton {
+    flex-shrink: 0;
+    width: auto;
+    margin: 0;
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+/* ログイン情報を非表示にする */
+#userSection[hidden] {
+    display: none !important;
+}
