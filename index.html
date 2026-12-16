@@ -111,6 +111,62 @@
                 <div class="search-area">
                     <input type="text" id="searchInput" placeholder="物品名や特徴で検索..." aria-label="落とし物を検索">
                 </div>
+                <details class="filter-panel" open>
+                    <summary>絞り込み</summary>
+
+                    <div class="filter-grid">
+                        <div class="filter-field">
+                            <label for="filterCategory">カテゴリ</label>
+                            <select id="filterCategory">
+                                <option value="">すべて</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-field">
+                            <label for="filterPlace">拾った場所</label>
+                            <input type="text" id="filterPlace" placeholder="例：図書館">
+                        </div>
+
+                        <div class="filter-field">
+                            <label for="filterDateFrom">拾った日（から）</label>
+                            <input type="date" id="filterDateFrom">
+                        </div>
+
+                        <div class="filter-field">
+                            <label for="filterDateTo">拾った日（まで）</label>
+                            <input type="date" id="filterDateTo">
+                        </div>
+
+                        <div class="filter-field">
+                            <label for="filterUploaded">登録日</label>
+                            <select id="filterUploaded">
+                                <option value="all">すべて</option>
+                                <option value="today">今日</option>
+                                <option value="week">過去7日</option>
+                                <option value="month">過去30日</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-field">
+                            <label for="sortOrder">並び順</label>
+                            <select id="sortOrder">
+                                <option value="created-desc">登録が新しい順</option>
+                                <option value="created-asc">登録が古い順</option>
+                                <option value="found-desc">拾った日が新しい順</option>
+                            </select>
+                        </div>
+
+                        <label class="filter-check">
+                            <input type="checkbox" id="filterHasImage">
+                            写真ありのみ
+                        </label>
+                    </div>
+
+                    <div class="filter-actions">
+                        <button type="button" id="clearFilterBtn">条件をクリア</button>
+                        <span id="resultCount"></span>
+                    </div>
+                </details>
 
                 <div id="lostList"></div>
             </section>
