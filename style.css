@@ -1,419 +1,661 @@
+/* =========================
+   デザイントークン
+========================= */
+
+:root {
+    --bg: #f3f5f9;
+    --surface: #ffffff;
+    --surface-muted: #f8fafc;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --text-muted: #64748b;
+
+    --primary: #059669;
+    --primary-hover: #047857;
+    --primary-soft: #d1fae5;
+
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+
+    --warning-soft: #fef3c7;
+    --warning-text: #92400e;
+
+    --sidebar-bg: #0f172a;
+    --sidebar-text: #cbd5e1;
+    --sidebar-width: 248px;
+
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+}
 
 /* =========================
    基本設定
 ========================= */
 
-* {
+*,
+*::before,
+*::after {
     box-sizing: border-box;
+}
+
+/* hidden 属性は常に優先して非表示にする */
+[hidden] {
+    display: none !important;
 }
 
 body {
     margin: 0;
-    padding: 30px 20px;
-    font-family: Arial, "Noto Sans JP", sans-serif;
-    background-color: #eef1f5;
-    color: #263445;
+    font-family: "Noto Sans JP", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
 }
 
-.app-container {
-    max-width: 900px;
-    margin: 0 auto;
-    background-color: #ffffff;
-    padding: 30px;
-    border-radius: 10px;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+h1,
+h2,
+h3 {
+    margin: 0;
+    line-height: 1.3;
 }
 
-#authSection {
-    max-width: 520px;
-    margin: 0 auto;
+h2 {
+    font-size: 18px;
+    margin: 32px 0 14px;
 }
 
-.auth-title {
-    color: #26364a;
-    text-align: center;
-}
-
-#authMessage {
-    min-height: 1.5em;
-    color: #a12622;
-}
-
-#userSection p {
+.page-header + h2 {
     margin-top: 0;
 }
 
 /* =========================
-   標題與導覽列
+   ログイン画面
 ========================= */
+
+#authSection {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: linear-gradient(135deg, #ecfdf5 0%, #e0f2fe 100%);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 36px 32px;
+    background-color: var(--surface);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+.auth-logo {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    font-size: 28px;
+    background-color: var(--primary-soft);
+    border-radius: 16px;
+}
+
+.auth-title {
+    text-align: center;
+    font-size: 22px;
+}
+
+.auth-subtitle {
+    margin: 6px 0 24px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+#authForm button {
+    margin-top: 8px;
+}
+
+#authMessage {
+    min-height: 1.5em;
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--danger);
+}
+
+/* =========================
+   全体レイアウト（左：メニュー / 上：ユーザー情報）
+========================= */
+
+.app-shell {
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+        "sidebar topbar"
+        "sidebar main";
+    min-height: 100vh;
+}
+
+/* ---------- 左：サイドメニュー ---------- */
+
+.sidebar {
+    grid-area: sidebar;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 22px 14px;
+    background-color: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    overflow-y: auto;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.sidebar-logo {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+    background-color: var(--primary);
+    border-radius: 10px;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nav-button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 11px 12px;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    color: var(--sidebar-text);
+    background-color: transparent;
+    border-radius: 10px;
+}
+
+.nav-button:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+.nav-button.active {
+    background-color: var(--primary);
+    color: #ffffff;
+}
+
+.nav-icon {
+    width: 20px;
+    text-align: center;
+    font-size: 16px;
+}
+
+/* ---------- 上：ユーザー情報とログアウト ---------- */
+
+.topbar {
+    grid-area: topbar;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 32px;
+    background-color: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+}
+
+#userStatus {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+/* ログアウトはメニューと色を変えて分離 */
+#signOutButton {
+    flex-shrink: 0;
+    width: auto;
+    padding: 8px 16px;
+    font-size: 13px;
+    color: var(--danger);
+    background-color: var(--surface);
+    border: 1px solid #fecaca;
+}
+
+#signOutButton:hover {
+    background-color: var(--danger-soft);
+}
+
+/* ---------- メインコンテンツ ---------- */
+
+#appContent {
+    grid-area: main;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px;
+}
 
 .page-header {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 15px;
-    background-color: #26364a;
-    color: #ffffff;
-    padding: 18px 22px;
-    border-radius: 8px;
-    margin-bottom: 28px;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
 }
 
 .page-header h1 {
-    font-size: 21px;
-    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+/* サイドメニューと重複するボタンは非表示 */
+#showListBtn,
+#backToRegisterBtn {
+    display: none !important;
 }
 
 /* =========================
-   標題
-========================= */
-
-h2 {
-    color: #26364a;
-    font-size: 22px;
-    margin-bottom: 22px;
-    padding-bottom: 10px;
-    border-bottom: 2px solid #e5e9ef;
-}
-
-/* =========================
-   表單
+   フォーム
 ========================= */
 
 form {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+}
+
+#lostForm,
+#contactForm,
+#reserveForm {
+    max-width: 640px;
+    padding: 28px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+}
+
+#lostForm button[type="submit"],
+#contactForm button[type="submit"],
+#reserveForm button[type="submit"] {
+    margin-top: 16px;
 }
 
 label {
-    font-weight: bold;
-    font-size: 14px;
-    color: #455468;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
 }
 
 input,
 select,
 textarea {
     width: 100%;
-    padding: 11px 12px;
-    border: 1px solid #ccd3dc;
-    border-radius: 6px;
+    padding: 10px 12px;
+    font: inherit;
     font-size: 14px;
-    background-color: #ffffff;
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid #cbd5e1;
+    border-radius: var(--radius-sm);
+    transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 input:focus,
 select:focus,
 textarea:focus {
     outline: none;
-    border-color: #438b6b;
-    box-shadow: 0 0 0 2px rgba(67, 139, 107, 0.12);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
+}
+
+input[type="checkbox"] {
+    width: auto;
+}
+
+input[type="file"] {
+    padding: 8px;
+    background-color: var(--surface-muted);
 }
 
 textarea {
-    min-height: 100px;
+    min-height: 110px;
     resize: vertical;
 }
 
+#contactEmail[readonly] {
+    color: var(--text-muted);
+    background-color: var(--surface-muted);
+}
+
+#contactCount {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: right;
+}
+
+.reserve-item-name {
+    margin: 0;
+    padding: 10px 12px;
+    font-size: 14px;
+    background-color: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
 /* =========================
-   按鈕
+   ボタン
 ========================= */
 
 button {
-    background-color: #367b5b;
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    padding: 12px 20px;
+    padding: 10px 18px;
+    font: inherit;
     font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: var(--primary);
+    border: none;
+    border-radius: 10px;
     cursor: pointer;
-    transition: background-color 0.2s, transform 0.2s;
+    transition: background-color 0.15s, transform 0.1s;
 }
 
 button:hover {
-    background-color: #285f45;
+    background-color: var(--primary-hover);
 }
 
 button:active {
     transform: scale(0.98);
 }
 
-/* 右上角的小型導覽按鈕 */
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
 
-#showListBtn,
-#backToRegisterBtn,
-#backToListFromDetailBtn {
-    width: auto;
+/* サブボタン（白地・枠線） */
+#signUpButton,
+.page-header button,
+.inquiry-toggle-button,
+#clearFilterBtn {
+    color: var(--text);
+    background-color: var(--surface);
+    border: 1px solid #cbd5e1;
+}
+
+#signUpButton:hover,
+.page-header button:hover,
+.inquiry-toggle-button:hover,
+#clearFilterBtn:hover {
+    background-color: var(--surface-muted);
+}
+
+.page-header button {
     flex-shrink: 0;
-    padding: 7px 12px;
-    font-size: 12px;
-    background-color: #ffffff;
-    color: #26364a;
-    border: 1px solid #d5dce5;
-    white-space: nowrap;
-}
-
-#showListBtn:hover,
-#backToRegisterBtn:hover,
-#backToListFromDetailBtn:hover {
-    background-color: #e9edf2;
-}
-
-/* =========================
-   物品一覽
-========================= */
-
-#lostList {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-}
-
-.item {
-    background-color: #ffffff;
-    border: 1px solid #dce2e9;
-    border-left: 4px solid #367b5b;
-    border-radius: 7px;
-    padding: 18px;
-    cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.item:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.10);
-}
-
-.item h3 {
-    color: #26364a;
-    font-size: 17px;
-    margin: 0 0 12px;
-}
-
-.item p {
-    color: #687588;
+    width: auto;
+    padding: 8px 14px;
     font-size: 13px;
-    margin: 6px 0;
-}
-
-/* =========================
-   物品詳細畫面
-========================= */
-
-#detailContent {
-    background-color: #f7f9fb;
-    border: 1px solid #dce2e9;
-    border-radius: 8px;
-    padding: 25px;
-}
-
-#detailContent h2 {
-    color: #26364a;
-    font-size: 23px;
-    border-bottom: 2px solid #dce2e9;
-    padding-bottom: 15px;
-}
-
-#detailContent p {
-    padding: 12px 14px;
-    margin: 8px 0;
-    background-color: #ffffff;
-    border: 1px solid #e3e8ee;
-    border-radius: 5px;
-    font-size: 14px;
-    color: #455468;
-}
-
-/* =========================
-   畫面切換
-========================= */
-
-.page[hidden] {
-    display: none !important;
-}
-
-/* =========================
-   手機版
-========================= */
-
-@media (max-width: 600px) {
-
-    body {
-        padding: 12px;
-    }
-
-    .app-container {
-        padding: 16px;
-    }
-
-    .page-header {
-        padding: 14px;
-    }
-
-    .page-header h1 {
-        font-size: 16px;
-    }
-
-    #lostList {
-        grid-template-columns: 1fr;
-    }
-
-    #detailContent {
-        padding: 15px;
-    }
-}
-
-#lostForm button {
-    background-color: #ffffff;
-    color: #26364a;
-    border: 1px solid #26364a;
-}
-
-#lostForm button:hover {
-    background-color: #e8edf3;
-}
-
-#lostList {
-    display: flex !important;
-    flex-direction: column !important;
-    grid-template-columns: 1fr !important;
-    width: 100%;
-    gap: 12px;
-}
-
-#lostList .item {
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.search-area {
-    width: 100%;
-    margin-bottom: 16px;
-}
-
-#searchInput {
-    width: 100%;
-    padding: 12px;
-    box-sizing: border-box;
-    border: 1px solid #ccd3dc;
-    border-radius: 6px;
-    font-size: 14px;
-}
-
-
-/* 物品一覧のレイアウト */
-.item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-/* 左側の物品情報 */
-.item-info {
-    flex: 1;
-    min-width: 0;
+    white-space: nowrap;
 }
 
 /* 削除ボタン */
 .delete-button {
     flex-shrink: 0;
     width: auto;
-    padding: 5px 14px;
     margin: 0;
+    padding: 6px 14px;
     font-size: 12px;
-    line-height: 1.4;
-    color: #ffffff;
-    background-color: green;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    transition: background-color 0.2s;
+    color: var(--danger);
+    background-color: var(--danger-soft);
 }
 
-/* マウスを乗せたとき */
 .delete-button:hover {
-    background-color: red;
+    color: #ffffff;
+    background-color: var(--danger);
 }
 
-/* ログイン情報とログアウトボタン */
-#userSection {
+/* =========================
+   検索・絞り込み
+========================= */
+
+.search-area {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.search-area label {
+    margin-top: 0;
+}
+
+#searchInput {
+    padding: 12px 14px;
+    font-size: 15px;
+    border-radius: 10px;
+}
+
+.filter-panel {
+    margin-bottom: 20px;
+    padding: 16px 20px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+}
+
+.filter-panel summary {
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.filter-field label {
+    margin-top: 0;
+}
+
+.filter-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    grid-column: 1 / -1;
+    margin-top: 0;
+    font-weight: 500;
+}
+
+.filter-actions {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    margin-top: 16px;
 }
 
-/* ログイン中のユーザー情報 */
-#userStatus {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-}
-
-/* ログアウトボタン */
-#signOutButton {
-    flex-shrink: 0;
+#clearFilterBtn {
     width: auto;
-    margin: 0;
-    padding: 6px 14px;
+    padding: 7px 14px;
     font-size: 12px;
 }
 
-/* ログイン情報を非表示にする */
-#userSection[hidden] {
-    display: none !important;
+#resultCount {
+    font-size: 13px;
+    color: var(--text-muted);
 }
 
-/* 写真選択エリア */
-.image-input-area {
+/* =========================
+   リスト共通
+========================= */
+
+#lostList,
+#inquiryList,
+#myReservationList,
+#reservationList,
+#todayVisitors {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
+    width: 100%;
 }
 
-.image-input-area input {
+#todayVisitors {
     margin-bottom: 8px;
 }
 
-/* 写真プレビュー */
-#imagePreviewArea {
-    margin-top: 10px;
+/* =========================
+   落とし物一覧
+========================= */
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
 }
 
-#imagePreviewArea img {
-    display: block;
-    max-width: 100%;
-    max-height: 300px;
-    object-fit: contain;
-    border-radius: 8px;
-    border: 1px solid #dce2e9;
+.item:hover {
+    transform: translateY(-2px);
+    border-color: #cbd5e1;
+    box-shadow: var(--shadow);
 }
 
-#detailContent img.detail-image {
-    display: block !important;
-    width: 180px !important;
-    height: 180px !important;
-    max-width: 250px !important;
-    max-height: 250px !important;
-    object-fit: contain !important;
-    margin: 15px auto !important;
-    border: 1px solid #dce2e9;
-    border-radius: 8px;
-}
-
-#lostList .item img {
-    display: block !important;
-    width: 100px !important;
-    height: 100px !important;
-    max-width: 100px !important;
-    max-height: 100px !important;
-    object-fit: contain !important;
+.item-thumbnail {
     flex-shrink: 0;
-    margin: 0 12px 0 0;
-    border-radius: 6px;
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    background-color: #f1f5f9;
+    border-radius: 10px;
+}
+
+.item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.item h3 {
+    margin-bottom: 4px;
+    font-size: 16px;
+}
+
+.item p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* =========================
+   落とし物詳細
+========================= */
+
+#detailContent {
+    max-width: 640px;
+    padding: 28px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+}
+
+#detailContent h2 {
+    margin: 0 0 12px;
+    font-size: 22px;
+}
+
+#detailContent p {
+    margin: 0;
+    padding: 12px 0;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+#detailContent p:last-of-type {
+    border-bottom: none;
+}
+
+#detailContent > button {
+    margin-top: 20px;
+}
+
+.detail-image {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    max-height: 320px;
+    margin: 0 auto 20px;
+    object-fit: contain;
+    background-color: var(--surface-muted);
+    border-radius: var(--radius);
+}
+
+/* =========================
+   写真の登録
+========================= */
+
+.image-input-area {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#imagePreviewArea {
+    margin-top: 8px;
+}
+
+#imagePreviewArea p {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--text-muted);
 }
 
 .preview-wrapper {
@@ -423,118 +665,43 @@ button:active {
 
 #imagePreview {
     display: block;
-    max-width: 200px;
-    max-height: 200px;
+    max-width: 220px;
+    max-height: 220px;
     object-fit: contain;
-    border-radius: 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
 }
 
 .remove-image-button {
     position: absolute;
-    top: -8px;
-    right: -8px;
-    width: 26px;
-    height: 26px;
-    border: none;
-    border-radius: 4px;
-    background-color: #e74c3c;
-    color: white;
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
+    top: -10px;
+    right: -10px;
     display: flex;
     align-items: center;
     justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    font-size: 18px;
+    line-height: 1;
+    background-color: var(--danger);
+    border-radius: 50%;
 }
 
 .remove-image-button:hover {
-    background-color: #c0392b;
+    background-color: #b91c1c;
 }
 
-/* お問い合わせ画面 */
-#showContactBtn {
-    flex-shrink: 0;
-    width: auto;
-    margin: 0;
-    padding: 6px 14px;
-    font-size: 12px;
-}
-
-#backFromContactBtn {
-    width: auto;
-    flex-shrink: 0;
-    padding: 7px 12px;
-    font-size: 12px;
-    background-color: #ffffff;
-    color: #26364a;
-    border: 1px solid #d5dce5;
-    white-space: nowrap;
-}
-
-#backFromContactBtn:hover {
-    background-color: #e9edf2;
-}
-
-#contactEmail[readonly] {
-    background-color: #f0f3f6;
-    color: #687588;
-}
-
-#contactCount {
-    margin: 0;
-    font-size: 12px;
-    color: #687588;
-    text-align: right;
-}
-
-#contactForm button[type="submit"] {
-    background-color: #ffffff;
-    color: #26364a;
-    border: 1px solid #26364a;
-}
-
-#contactForm button[type="submit"]:hover {
-    background-color: #e8edf3;
-}
-
-/* お問い合わせ管理（職員用） */
-#showInquiryListBtn,
-#backFromInquiryListBtn {
-    flex-shrink: 0;
-    width: auto;
-    margin: 0;
-    padding: 6px 14px;
-    font-size: 12px;
-}
-
-#backFromInquiryListBtn {
-    background-color: #ffffff;
-    color: #26364a;
-    border: 1px solid #d5dce5;
-    white-space: nowrap;
-}
-
-#backFromInquiryListBtn:hover {
-    background-color: #e9edf2;
-}
-
-#userSection {
-    flex-wrap: wrap;
-}
-
-#inquiryList {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-}
+/* =========================
+   お問い合わせ・予約（カード共通）
+========================= */
 
 .inquiry-item {
-    background-color: #ffffff;
-    border: 1px solid #dce2e9;
-    border-left: 4px solid #367b5b;
-    border-radius: 7px;
-    padding: 16px 18px;
+    padding: 18px 20px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
 }
 
 .inquiry-header {
@@ -546,177 +713,54 @@ button:active {
 
 .status-badge {
     padding: 2px 10px;
-    border-radius: 12px;
     font-size: 12px;
-    font-weight: bold;
+    font-weight: 700;
+    border-radius: 999px;
+    white-space: nowrap;
 }
 
 .status-new {
-    background-color: #fdeaea;
-    color: #a12622;
+    color: var(--warning-text);
+    background-color: var(--warning-soft);
 }
 
 .status-done {
-    background-color: #e3f2ea;
-    color: #285f45;
+    color: #065f46;
+    background-color: var(--primary-soft);
+}
+
+.status-rejected {
+    color: var(--text-muted);
+    background-color: #e2e8f0;
 }
 
 .inquiry-meta {
     margin: 0 0 8px;
     font-size: 12px;
-    color: #687588;
+    color: var(--text-muted);
 }
 
 .inquiry-message {
     margin: 0 0 12px;
     padding: 12px 14px;
-    background-color: #f7f9fb;
-    border: 1px solid #e3e8ee;
-    border-radius: 5px;
     font-size: 14px;
     white-space: pre-wrap;
     word-break: break-word;
+    background-color: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+.inquiry-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .inquiry-toggle-button {
     width: auto;
-    padding: 6px 14px;
+    padding: 7px 14px;
     font-size: 12px;
-    background-color: #ffffff;
-    color: #26364a;
-    border: 1px solid #26364a;
-}
-
-.inquiry-toggle-button:hover {
-    background-color: #e8edf3;
-}
-
-.inquiry-toggle-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* 絞り込みパネル */
-.filter-panel {
-    margin-bottom: 20px;
-    padding: 14px 18px;
-    background-color: #f7f9fb;
-    border: 1px solid #dce2e9;
-    border-radius: 8px;
-}
-
-.filter-panel summary {
-    cursor: pointer;
-    font-weight: bold;
-    color: #26364a;
-}
-
-.filter-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
-    margin-top: 14px;
-}
-
-.filter-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.filter-check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    grid-column: 1 / -1;
-}
-
-.filter-check input {
-    width: auto;
-}
-
-.filter-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 14px;
-}
-
-#clearFilterBtn {
-    width: auto;
-    padding: 6px 14px;
-    font-size: 12px;
-    background-color: #ffffff;
-    color: #26364a;
-    border: 1px solid #26364a;
-}
-
-#clearFilterBtn:hover {
-    background-color: #e8edf3;
-}
-
-#resultCount {
-    font-size: 13px;
-    color: #687588;
-}
-
-@media (max-width: 600px) {
-    .filter-grid {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* 予約 */
-#showMyReservationsBtn,
-#showReservationAdminBtn {
-    flex-shrink: 0;
-    width: auto;
-    margin: 0;
-    padding: 6px 14px;
-    font-size: 12px;
-}
-
-#backFromReserveBtn,
-#backFromMyReservationsBtn,
-#backFromReservationAdminBtn {
-    width: auto;
-    flex-shrink: 0;
-    padding: 7px 12px;
-    font-size: 12px;
-    background-color: #ffffff;
-    color: #26364a;
-    border: 1px solid #d5dce5;
-    white-space: nowrap;
-}
-
-#backFromReserveBtn:hover,
-#backFromMyReservationsBtn:hover,
-#backFromReservationAdminBtn:hover {
-    background-color: #e9edf2;
-}
-
-.reserve-item-name {
-    margin: 0;
-    padding: 11px 12px;
-    background-color: #f0f3f6;
-    border-radius: 6px;
-    color: #455468;
-}
-
-#reserveForm button[type="submit"],
-#detailContent > button {
-    margin-top: 12px;
-}
-
-#myReservationList,
-#reservationList,
-#todayVisitors {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 100%;
-    margin-bottom: 24px;
 }
 
 .reservation-edit {
@@ -734,15 +778,83 @@ button:active {
 .today-visitor {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 12px;
     padding: 12px 16px;
-    background-color: #e3f2ea;
-    border-radius: 7px;
-    color: #26364a;
+    color: var(--text);
+    background-color: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 10px;
 }
 
 .today-visitor-slot {
-    font-weight: bold;
-    color: #285f45;
+    font-weight: 700;
+    color: #065f46;
     white-space: nowrap;
+}
+
+/* =========================
+   スマホ・タブレット（メニューを上部の横並びに）
+========================= */
+
+@media (max-width: 860px) {
+
+    .app-shell {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr;
+        grid-template-areas:
+            "topbar"
+            "sidebar"
+            "main";
+    }
+
+    .sidebar {
+        position: static;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .sidebar-brand {
+        display: none;
+    }
+
+    .sidebar-nav {
+        flex-direction: row;
+        gap: 6px;
+    }
+
+    .nav-button {
+        width: auto;
+        padding: 9px 14px;
+        white-space: nowrap;
+    }
+
+    .topbar {
+        padding: 10px 16px;
+    }
+
+    #appContent {
+        padding: 20px 16px;
+    }
+
+    .page-header h1 {
+        font-size: 20px;
+    }
+
+    #lostForm,
+    #contactForm,
+    #reserveForm,
+    #detailContent {
+        padding: 20px;
+    }
+
+    .item-thumbnail {
+        width: 64px;
+        height: 64px;
+    }
 }
