@@ -19,7 +19,8 @@ import {
     serverTimestamp,
     setDoc,
     deleteDoc,
-    updateDoc
+    updateDoc,
+    where
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const form = document.getElementById("lostForm");
@@ -72,6 +73,24 @@ const sortOrder = document.getElementById("sortOrder");
 const clearFilterBtn = document.getElementById("clearFilterBtn");
 const resultCount = document.getElementById("resultCount");
 
+const reservePage = document.getElementById("reservePage");
+const reserveForm = document.getElementById("reserveForm");
+const reserveItemName = document.getElementById("reserveItemName");
+const reserveStudentName = document.getElementById("reserveStudentName");
+const reserveDate = document.getElementById("reserveDate");
+const reserveSlot = document.getElementById("reserveSlot");
+const backFromReserveBtn = document.getElementById("backFromReserveBtn");
+const myReservationsPage = document.getElementById("myReservationsPage");
+const myReservationList = document.getElementById("myReservationList");
+const showMyReservationsBtn = document.getElementById("showMyReservationsBtn");
+const backFromMyReservationsBtn = document.getElementById("backFromMyReservationsBtn");
+const reservationAdminPage = document.getElementById("reservationAdminPage");
+const todayVisitors = document.getElementById("todayVisitors");
+const reservationFilter = document.getElementById("reservationFilter");
+const reservationList = document.getElementById("reservationList");
+const showReservationAdminBtn = document.getElementById("showReservationAdminBtn");
+const backFromReservationAdminBtn = document.getElementById("backFromReservationAdminBtn");
+
 // 選択された写真を保存
 let selectedImageFile = null;
 let previewUrl = null;
@@ -81,6 +100,11 @@ let stopWatchingItems = null;
 let isSigningUp = false;
 let allItems = [];
 let allInquiries = [];
+let reserveTargetItem = null;
+let allMyReservations = [];
+let allReservations = [];
+let stopWatchingMyReservations = null;
+let stopWatchingReservations = null;
 let stopWatchingInquiries = null;
 
 // Supabase Storage に写真をアップロード
@@ -201,6 +225,7 @@ function showAuthError(error) {
 }
 
 function showPage(page) {
+    // 詳細画面とお問い合わせ画面は学生と職員が表示できる
     if (
         (page === detailPage || page === contactPage) &&
         currentRole !== "staff" &&
@@ -209,19 +234,30 @@ function showPage(page) {
         return;
     }
 
-    // お問い合わせ一覧は職員のみ
-    if (page === inquiryListPage && currentRole !== "staff") {
+    // 職員のみ
+    if (
+        (page === inquiryListPage || page === reservationAdminPage) &&
+        currentRole !== "staff"
+    ) {
         return;
     }
 
-    registerPage.hidden = true;
-    listPage.hidden = true;
-    detailPage.hidden = true;
-    contactPage.hidden = true;
-    inquiryListPage.hidden = true;
+    // 学生のみ
+    if (
+        (page === reservePage || page === myReservationsPage) &&
+        currentRole !== "student"
+    ) {
+        return;
+    }
+
+    [
+        registerPage, listPage, detailPage, contactPage,
+        inquiryListPage, reservePage, myReservationsPage, reservationAdminPage
+    ].forEach(function(p) {
+        p.hidden = true;
+    });
     page.hidden = false;
 }
-
 // 登録フォームのカテゴリを絞り込み用の選択肢にコピー
 document.querySelectorAll("#category option").forEach(function(option) {
     const copy = document.createElement("option");
@@ -623,6 +659,16 @@ async function showDetailPage(itemId) {
             detailContent.appendChild(paragraph);
         });
 
+        if (currentRole === "student") {
+            const reserveButton = document.createElement("button");
+            reserveButton.type = "button";
+            reserveButton.textContent = "この落とし物の受け取りを予約する";
+            reserveButton.addEventListener("click", function() {
+                openReservePage(itemId, item.name);
+            });
+            detailContent.appendChild(reserveButton);
+        }
+
         showPage(detailPage);
     } catch (error) {
         if (auth.currentUser?.uid !== ownerUid) {
@@ -633,10 +679,413 @@ async function showDetailPage(itemId) {
     }
 }
 
+// 時間帯（firestore.rules の一覧と同じ文字列にすること）
+const RESERVATION_SLOTS = [
+    "10:00-11:00",
+    "11:00-12:00",
+    "13:00-14:00",
+    "14:00-15:00",
+    "15:00-16:00",
+    "16:00-17:00"
+];
+
+const RESERVATION_STATUS = {
+    pending: { label: "確認待ち", className: "status-new" },
+    confirmed: { label: "予約確定", className: "status-done" },
+    rejected: { label: "受付不可", className: "status-rejected" }
+};
+
+function createSlotSelect(selected) {
+    const select = document.createElement("select");
+    RESERVATION_SLOTS.forEach(function(slot) {
+        const option = document.createElement("option");
+        option.value = slot;
+        option.textContent = slot;
+        select.appendChild(option);
+    });
+    select.value = selected;
+    return select;
+}
+
+// 予約フォームの時間帯の選択肢
+RESERVATION_SLOTS.forEach(function(slot) {
+    const option = document.createElement("option");
+    option.value = slot;
+    option.textContent = slot;
+    reserveSlot.appendChild(option);
+});
+
+// ---------- 学生：予約申請 ----------
+
+function openReservePage(itemId, itemName) {
+    reserveTargetItem = { id: itemId, name: itemName };
+    reserveItemName.textContent = itemName;
+    reserveDate.min = toLocalDateString(new Date());
+    reserveDate.value = "";
+    showPage(reservePage);
+}
+
+reserveForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    if (!auth.currentUser || currentRole !== "student" || !reserveTargetItem) {
+        alert("予約するには学生アカウントでのログインが必要です。");
+        return;
+    }
+
+    const studentName = reserveStudentName.value.trim();
+    if (!studentName) {
+        alert("氏名を入力してください。");
+        return;
+    }
+
+    if (reserveDate.value < toLocalDateString(new Date())) {
+        alert("今日以降の日付を選択してください。");
+        return;
+    }
+
+    const submitButton = reserveForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+
+    try {
+        await addDoc(collection(db, "reservations"), {
+            uid: auth.currentUser.uid,
+            email: auth.currentUser.email,
+            studentName: studentName,
+            itemId: reserveTargetItem.id,
+            itemName: reserveTargetItem.name,
+            preferredDate: reserveDate.value,
+            preferredSlot: reserveSlot.value,
+            status: "pending",
+            createdAt: serverTimestamp()
+        });
+
+        reserveForm.reset();
+        reserveTargetItem = null;
+        alert("予約を申請しました。事務職員の確認をお待ちください。");
+        showPage(myReservationsPage);
+    } catch (error) {
+        console.error("予約申請エラー：", error);
+        alert("予約の申請に失敗しました。");
+    } finally {
+        submitButton.disabled = false;
+    }
+});
+
+// ---------- 学生：予約状況 ----------
+
+function renderMyReservations() {
+    myReservationList.innerHTML = "";
+
+    if (allMyReservations.length === 0) {
+        myReservationList.textContent = "予約はありません。";
+        return;
+    }
+
+    const sorted = allMyReservations.slice().sort(function(a, b) {
+        return getCreatedTime(b) - getCreatedTime(a);
+    });
+
+    sorted.forEach(function(reservation) {
+        const statusInfo = RESERVATION_STATUS[reservation.status] || RESERVATION_STATUS.pending;
+
+        const card = document.createElement("div");
+        card.className = "inquiry-item";
+
+        const header = document.createElement("div");
+        header.className = "inquiry-header";
+
+        const badge = document.createElement("span");
+        badge.className = "status-badge " + statusInfo.className;
+        badge.textContent = statusInfo.label;
+
+        const title = document.createElement("strong");
+        title.textContent = reservation.itemName;
+
+        header.appendChild(badge);
+        header.appendChild(title);
+        card.appendChild(header);
+
+        const requested = document.createElement("p");
+        requested.className = "inquiry-meta";
+        requested.textContent =
+            "希望：" + reservation.preferredDate + " " + reservation.preferredSlot;
+        card.appendChild(requested);
+
+        if (reservation.status === "confirmed") {
+            const confirmed = document.createElement("p");
+            confirmed.className = "inquiry-message";
+            confirmed.textContent =
+                "受け取り可能日時：" + reservation.confirmedDate + " " + reservation.confirmedSlot;
+            card.appendChild(confirmed);
+        }
+
+        myReservationList.appendChild(card);
+    });
+}
+
+function showMyReservations() {
+    if (currentRole !== "student" || !auth.currentUser) {
+        return;
+    }
+
+    if (stopWatchingMyReservations) {
+        stopWatchingMyReservations();
+    }
+
+    const ownerUid = auth.currentUser.uid;
+    let isFirstSnapshot = true;
+    const myQuery = query(
+        collection(db, "reservations"),
+        where("uid", "==", ownerUid)
+    );
+
+    stopWatchingMyReservations = onSnapshot(myQuery, function(snapshot) {
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "student") {
+            return;
+        }
+
+        // 職員が確定・受付不可にしたとき、開いている学生にお知らせする
+        if (!isFirstSnapshot) {
+            snapshot.docChanges().forEach(function(change) {
+                if (change.type !== "modified") {
+                    return;
+                }
+                const r = change.doc.data();
+                if (r.status === "confirmed") {
+                    alert(
+                        "予約が確定しました。\n" + r.itemName + "\n" +
+                        r.confirmedDate + " " + r.confirmedSlot
+                    );
+                } else if (r.status === "rejected") {
+                    alert("「" + r.itemName + "」の予約は受付できませんでした。");
+                }
+            });
+        }
+        isFirstSnapshot = false;
+
+        allMyReservations = snapshot.docs.map(function(reservationDoc) {
+            return { id: reservationDoc.id, ...reservationDoc.data() };
+        });
+        renderMyReservations();
+    }, function(error) {
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "student") {
+            return;
+        }
+        console.error("予約取得エラー：", error);
+        myReservationList.textContent = "予約状況を取得できませんでした。";
+    });
+}
+
+// ---------- 職員：予約管理 ----------
+
+async function updateReservation(reservationId, data, button) {
+    if (currentRole !== "staff" || !auth.currentUser) {
+        alert("操作する権限がありません。");
+        return;
+    }
+
+    button.disabled = true;
+    try {
+        await updateDoc(doc(db, "reservations", reservationId), data);
+    } catch (error) {
+        console.error("予約更新エラー：", error);
+        alert("更新に失敗しました。");
+        button.disabled = false;
+    }
+}
+
+function renderTodayVisitors() {
+    todayVisitors.innerHTML = "";
+
+    const today = toLocalDateString(new Date());
+    const visitors = allReservations
+        .filter(function(r) {
+            return r.status === "confirmed" && r.confirmedDate === today;
+        })
+        .sort(function(a, b) {
+            return RESERVATION_SLOTS.indexOf(a.confirmedSlot) -
+                   RESERVATION_SLOTS.indexOf(b.confirmedSlot);
+        });
+
+    if (visitors.length === 0) {
+        todayVisitors.textContent = "本日の来訪予定はありません。";
+        return;
+    }
+
+    visitors.forEach(function(r) {
+        const row = document.createElement("div");
+        row.className = "today-visitor";
+
+        const slot = document.createElement("span");
+        slot.className = "today-visitor-slot";
+        slot.textContent = r.confirmedSlot;
+
+        const name = document.createElement("strong");
+        name.textContent = r.studentName;
+
+        const item = document.createElement("span");
+        item.textContent = "（" + r.itemName + "）";
+
+        row.appendChild(slot);
+        row.appendChild(name);
+        row.appendChild(item);
+        todayVisitors.appendChild(row);
+    });
+}
+
+function renderReservationAdmin() {
+    renderTodayVisitors();
+    reservationList.innerHTML = "";
+
+    const filter = reservationFilter.value;
+    const filtered = allReservations
+        .filter(function(r) {
+            return filter === "all" || r.status === filter;
+        })
+        .sort(function(a, b) {
+            return getCreatedTime(b) - getCreatedTime(a);
+        });
+
+    if (filtered.length === 0) {
+        reservationList.textContent = "該当する予約はありません。";
+        return;
+    }
+
+    filtered.forEach(function(reservation) {
+        const statusInfo = RESERVATION_STATUS[reservation.status] || RESERVATION_STATUS.pending;
+
+        const card = document.createElement("div");
+        card.className = "inquiry-item";
+
+        const header = document.createElement("div");
+        header.className = "inquiry-header";
+
+        const badge = document.createElement("span");
+        badge.className = "status-badge " + statusInfo.className;
+        badge.textContent = statusInfo.label;
+
+        const name = document.createElement("strong");
+        name.textContent = reservation.studentName;
+
+        header.appendChild(badge);
+        header.appendChild(name);
+        card.appendChild(header);
+
+        const meta = document.createElement("p");
+        meta.className = "inquiry-meta";
+        meta.textContent = reservation.email + " / 物品：" + reservation.itemName;
+        card.appendChild(meta);
+
+        const requested = document.createElement("p");
+        requested.className = "inquiry-message";
+        requested.textContent =
+            "希望：" + reservation.preferredDate + " " + reservation.preferredSlot;
+        card.appendChild(requested);
+
+        const actions = document.createElement("div");
+        actions.className = "inquiry-actions";
+
+        if (reservation.status === "pending") {
+            // 受け取り可能な日時を職員が指定する（初期値は学生の希望）
+            const edit = document.createElement("div");
+            edit.className = "reservation-edit";
+
+            const dateInput = document.createElement("input");
+            dateInput.type = "date";
+            dateInput.min = toLocalDateString(new Date());
+            dateInput.value = reservation.preferredDate;
+
+            const slotSelect = createSlotSelect(reservation.preferredSlot);
+
+            edit.appendChild(dateInput);
+            edit.appendChild(slotSelect);
+            card.appendChild(edit);
+
+            const confirmButton = document.createElement("button");
+            confirmButton.type = "button";
+            confirmButton.className = "inquiry-toggle-button";
+            confirmButton.textContent = "この日時で確定する";
+            confirmButton.addEventListener("click", function() {
+                if (!dateInput.value || dateInput.value < toLocalDateString(new Date())) {
+                    alert("今日以降の日付を選択してください。");
+                    return;
+                }
+                updateReservation(reservation.id, {
+                    status: "confirmed",
+                    confirmedDate: dateInput.value,
+                    confirmedSlot: slotSelect.value
+                }, confirmButton);
+            });
+
+            const rejectButton = document.createElement("button");
+            rejectButton.type = "button";
+            rejectButton.className = "inquiry-toggle-button";
+            rejectButton.textContent = "受付不可にする";
+            rejectButton.addEventListener("click", function() {
+                updateReservation(reservation.id, { status: "rejected" }, rejectButton);
+            });
+
+            actions.appendChild(confirmButton);
+            actions.appendChild(rejectButton);
+        } else if (reservation.status === "confirmed") {
+            const confirmed = document.createElement("p");
+            confirmed.className = "inquiry-meta";
+            confirmed.textContent =
+                "確定：" + reservation.confirmedDate + " " + reservation.confirmedSlot;
+            card.appendChild(confirmed);
+
+            const cancelButton = document.createElement("button");
+            cancelButton.type = "button";
+            cancelButton.className = "inquiry-toggle-button";
+            cancelButton.textContent = "予約を取り消す";
+            cancelButton.addEventListener("click", function() {
+                if (confirm("この予約を取り消しますか？")) {
+                    updateReservation(reservation.id, { status: "rejected" }, cancelButton);
+                }
+            });
+            actions.appendChild(cancelButton);
+        }
+
+        card.appendChild(actions);
+        reservationList.appendChild(card);
+    });
+}
+
+function showReservations() {
+    if (currentRole !== "staff" || !auth.currentUser) {
+        return;
+    }
+
+    if (stopWatchingReservations) {
+        stopWatchingReservations();
+    }
+
+    const ownerUid = auth.currentUser.uid;
+    stopWatchingReservations = onSnapshot(collection(db, "reservations"), function(snapshot) {
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff") {
+            return;
+        }
+
+        allReservations = snapshot.docs.map(function(reservationDoc) {
+            return { id: reservationDoc.id, ...reservationDoc.data() };
+        });
+        renderReservationAdmin();
+    }, function(error) {
+        if (auth.currentUser?.uid !== ownerUid || currentRole !== "staff") {
+            return;
+        }
+        console.error("予約取得エラー：", error);
+        reservationList.textContent = "予約一覧を取得できませんでした。";
+    });
+}
+
 async function showAuthenticatedUser(user) {
     appContent.hidden = true;
     currentRole = null;
     showInquiryListBtn.hidden = true;
+    showMyReservationsBtn.hidden = true;
+    showReservationAdminBtn.hidden = true;
 
     try {
         const profile = await getDoc(doc(db, "users", user.uid));
@@ -666,6 +1115,14 @@ async function showAuthenticatedUser(user) {
 
         // 学生と職員の両方で落とし物一覧を取得
         showItems();
+        if (role === "student") {
+            showMyReservationsBtn.hidden = false;
+            showMyReservations();
+        }
+        if (role === "staff") {
+            showReservationAdminBtn.hidden = false;
+            showReservations();
+        }
         // 職員のみ、お問い合わせ管理ボタンと一覧の取得を有効にする
         if (role === "staff") {
             showInquiryListBtn.hidden = false;
@@ -773,6 +1230,28 @@ clearFilterBtn.addEventListener("click", function() {
 showContactBtn.addEventListener("click", function() {
     showPage(contactPage);
 });
+
+showMyReservationsBtn.addEventListener("click", function() {
+    showPage(myReservationsPage);
+});
+
+showReservationAdminBtn.addEventListener("click", function() {
+    showPage(reservationAdminPage);
+});
+
+backFromReserveBtn.addEventListener("click", function() {
+    showPage(detailPage);
+});
+
+backFromMyReservationsBtn.addEventListener("click", function() {
+    showPage(registerPage);
+});
+
+backFromReservationAdminBtn.addEventListener("click", function() {
+    showPage(registerPage);
+});
+
+reservationFilter.addEventListener("change", renderReservationAdmin);
 
 showInquiryListBtn.addEventListener("click", function() {
     showPage(inquiryListPage);
@@ -941,5 +1420,20 @@ onAuthStateChanged(auth, async function(user) {
 
         userStatus.textContent = "";
         authMessage.textContent = "";
+        
+        allMyReservations = [];
+        allReservations = [];
+        reserveTargetItem = null;
+        showMyReservationsBtn.hidden = true;
+        showReservationAdminBtn.hidden = true;
+
+        if (stopWatchingMyReservations) {
+            stopWatchingMyReservations();
+            stopWatchingMyReservations = null;
+        }
+        if (stopWatchingReservations) {
+            stopWatchingReservations();
+            stopWatchingReservations = null;
+        }
     }
 });

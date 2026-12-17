@@ -6,10 +6,21 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isStaff() {
+    function userRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function hasProfile() {
       return isSignedIn()
-             && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-             && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff';
+             && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isStaff() {
+      return hasProfile() && userRole() == 'staff';
+    }
+
+    function isMember() {
+      return hasProfile() && userRole() in ['student', 'staff'];
     }
 
     match /users/{userId} {
@@ -22,12 +33,74 @@ service cloud.firestore {
     }
 
     match /lost_items/{itemId} {
-      allow read: if isStaff();
-      allow create: if isSignedIn();
-            // 職員のみ、statusだけを変更できる
+      allow read: if isMember();
+      allow create: if isMember();
+      allow update: if false;
+      allow delete: if isStaff();
+    }
+
+    match /inquiries/{inquiryId} {
+      allow read: if isMember()
+                  && (resource.data.uid == request.auth.uid || isStaff());
+
+      allow create: if isMember()
+                    && request.resource.data.keys().hasOnly(
+                         ['uid', 'email', 'role', 'type', 'message', 'status', 'createdAt'])
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.role == userRole()
+                    && request.resource.data.type in
+                         ['落とし物について', '登録・削除について', 'アカウントについて', 'その他']
+                    && request.resource.data.message is string
+                    && request.resource.data.message.size() > 0
+                    && request.resource.data.message.size() <= 1000
+                    && request.resource.data.status == 'new'
+                    && request.resource.data.createdAt == request.time;
+
       allow update: if isStaff()
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
                     && request.resource.data.status in ['new', 'done'];
+      allow delete: if false;
+    }
+    match /reservations/{reservationId} {
+      // 本人と職員のみ閲覧可
+      allow read: if isMember()
+                  && (resource.data.uid == request.auth.uid || isStaff());
+
+      // 学生のみ申請できる
+      allow create: if hasProfile() && userRole() == 'student'
+                    && request.resource.data.keys().hasOnly(
+                         ['uid', 'email', 'studentName', 'itemId', 'itemName',
+                          'preferredDate', 'preferredSlot', 'status', 'createdAt'])
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.studentName is string
+                    && request.resource.data.studentName.size() > 0
+                    && request.resource.data.studentName.size() <= 30
+                    && request.resource.data.itemId is string
+                    && request.resource.data.itemName is string
+                    && request.resource.data.preferredDate is string
+                    && request.resource.data.preferredDate.size() == 10
+                    && request.resource.data.preferredSlot in
+                         ['10:00-11:00', '11:00-12:00', '13:00-14:00',
+                          '14:00-15:00', '15:00-16:00', '16:00-17:00']
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.createdAt == request.time;
+
+      // 職員のみ、確定または受付不可にできる
+      allow update: if isStaff()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(['status', 'confirmedDate', 'confirmedSlot'])
+                    && (
+                      request.resource.data.status == 'rejected'
+                      || (request.resource.data.status == 'confirmed'
+                          && request.resource.data.confirmedDate is string
+                          && request.resource.data.confirmedDate.size() == 10
+                          && request.resource.data.confirmedSlot in
+                               ['10:00-11:00', '11:00-12:00', '13:00-14:00',
+                                '14:00-15:00', '15:00-16:00', '16:00-17:00'])
+                    );
+
       allow delete: if false;
     }
   }

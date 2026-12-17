@@ -31,6 +31,8 @@
 
         <section id="userSection" hidden>
             <p id="userStatus" role="status" aria-live="polite"></p>
+            <button type="button" id="showMyReservationsBtn" hidden>予約状況</button>
+            <button type="button" id="showReservationAdminBtn" hidden>予約管理</button>
             <button type="button" id="showInquiryListBtn" hidden>問い合わせ管理</button>
             <button type="button" id="showContactBtn">お問い合わせ</button>
             <button type="button" id="signOutButton">ログアウト</button>
@@ -221,6 +223,62 @@
                 </div>
 
                 <div id="inquiryList"></div>
+            </section>
+            <!-- 予約申請（学生） -->
+            <section id="reservePage" class="page" hidden>
+                <header class="page-header">
+                    <h1>受け取り予約</h1>
+                    <button type="button" id="backFromReserveBtn">戻る</button>
+                </header>
+
+                <form id="reserveForm">
+                    <label>落とし物</label>
+                    <p id="reserveItemName" class="reserve-item-name"></p>
+
+                    <label for="reserveStudentName">氏名</label>
+                    <input type="text" id="reserveStudentName" maxlength="30" required>
+
+                    <label for="reserveDate">受け取り希望日</label>
+                    <input type="date" id="reserveDate" required>
+
+                    <label for="reserveSlot">希望時間帯</label>
+                    <select id="reserveSlot"></select>
+
+                    <button type="submit">予約を申請する</button>
+                </form>
+            </section>
+
+            <!-- 予約状況（学生） -->
+            <section id="myReservationsPage" class="page" hidden>
+                <header class="page-header">
+                    <h1>予約状況</h1>
+                    <button type="button" id="backFromMyReservationsBtn">戻る</button>
+                </header>
+
+                <div id="myReservationList"></div>
+            </section>
+
+            <!-- 予約管理（職員） -->
+            <section id="reservationAdminPage" class="page" hidden>
+                <header class="page-header">
+                    <h1>予約管理</h1>
+                    <button type="button" id="backFromReservationAdminBtn">戻る</button>
+                </header>
+
+                <h2>本日の来訪予定</h2>
+                <div id="todayVisitors"></div>
+
+                <h2>予約一覧</h2>
+                <div class="search-area">
+                    <label for="reservationFilter">表示する状態</label>
+                    <select id="reservationFilter">
+                        <option value="pending">確認待ち</option>
+                        <option value="confirmed">予約確定</option>
+                        <option value="rejected">受付不可</option>
+                        <option value="all">すべて</option>
+                    </select>
+                </div>
+                <div id="reservationList"></div>
             </section>
         </main>
     </div>
