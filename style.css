@@ -666,3 +666,83 @@ button:active {
         grid-template-columns: 1fr;
     }
 }
+
+/* 予約 */
+#showMyReservationsBtn,
+#showReservationAdminBtn {
+    flex-shrink: 0;
+    width: auto;
+    margin: 0;
+    padding: 6px 14px;
+    font-size: 12px;
+}
+
+#backFromReserveBtn,
+#backFromMyReservationsBtn,
+#backFromReservationAdminBtn {
+    width: auto;
+    flex-shrink: 0;
+    padding: 7px 12px;
+    font-size: 12px;
+    background-color: #ffffff;
+    color: #26364a;
+    border: 1px solid #d5dce5;
+    white-space: nowrap;
+}
+
+#backFromReserveBtn:hover,
+#backFromMyReservationsBtn:hover,
+#backFromReservationAdminBtn:hover {
+    background-color: #e9edf2;
+}
+
+.reserve-item-name {
+    margin: 0;
+    padding: 11px 12px;
+    background-color: #f0f3f6;
+    border-radius: 6px;
+    color: #455468;
+}
+
+#reserveForm button[type="submit"],
+#detailContent > button {
+    margin-top: 12px;
+}
+
+#myReservationList,
+#reservationList,
+#todayVisitors {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+.reservation-edit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.reservation-edit input,
+.reservation-edit select {
+    width: auto;
+}
+
+.today-visitor {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background-color: #e3f2ea;
+    border-radius: 7px;
+    color: #26364a;
+}
+
+.today-visitor-slot {
+    font-weight: bold;
+    color: #285f45;
+    white-space: nowrap;
+}
