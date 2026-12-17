@@ -91,6 +91,10 @@ const reservationList = document.getElementById("reservationList");
 const showReservationAdminBtn = document.getElementById("showReservationAdminBtn");
 const backFromReservationAdminBtn = document.getElementById("backFromReservationAdminBtn");
 
+const sidebarNav = document.getElementById("sidebarNav");
+const navRegisterBtn = document.getElementById("navRegisterBtn");
+const navListBtn = document.getElementById("navListBtn");
+
 // 選択された写真を保存
 let selectedImageFile = null;
 let previewUrl = null;
@@ -225,9 +229,9 @@ function showAuthError(error) {
 }
 
 function showPage(page) {
-    // 詳細画面は学生と職員が表示できる
+    // 詳細画面とお問い合わせ画面は学生と職員が表示できる
     if (
-        page === detailPage &&
+        (page === detailPage || page === contactPage) &&
         currentRole !== "staff" &&
         currentRole !== "student"
     ) {
@@ -244,7 +248,7 @@ function showPage(page) {
 
     // 学生のみ
     if (
-        (page === contactPage || page === reservePage || page === myReservationsPage) &&
+        (page === reservePage || page === myReservationsPage) &&
         currentRole !== "student"
     ) {
         return;
@@ -257,7 +261,16 @@ function showPage(page) {
         p.hidden = true;
     });
     page.hidden = false;
+
+    // サイドメニューの選択中表示（詳細・予約申請は「一覧」扱い）
+    const activeId = { detailPage: "listPage", reservePage: "listPage" }[page.id] || page.id;
+    document.querySelectorAll(".nav-button").forEach(function(button) {
+        button.classList.toggle("active", button.dataset.page === activeId);
+    });
+
+    window.scrollTo({ top: 0 });
 }
+
 // 登録フォームのカテゴリを絞り込みと旧データの表示に使う
 const legacyCategories = new Map();
 document.querySelectorAll("#category option").forEach(function(option) {
@@ -1092,6 +1105,7 @@ function showReservations() {
 
 async function showAuthenticatedUser(user) {
     appContent.hidden = true;
+    sidebarNav.hidden = true;
     currentRole = null;
     showInquiryListBtn.hidden = true;
     showContactBtn.hidden = true;
@@ -1121,6 +1135,7 @@ async function showAuthenticatedUser(user) {
         userStatus.textContent = `ログイン中：${user.email}（${role === "staff" ? "事務職員" : "学生"}）`;
         // 学生と職員の両方に一覧ボタンを表示
         showListBtn.hidden = false;
+        sidebarNav.hidden = false;
 
         appContent.hidden = false;
         showPage(registerPage);
@@ -1241,6 +1256,14 @@ clearFilterBtn.addEventListener("click", function() {
 
 showContactBtn.addEventListener("click", function() {
     showPage(contactPage);
+});
+
+navRegisterBtn.addEventListener("click", function() {
+    showPage(registerPage);
+});
+
+navListBtn.addEventListener("click", function() {
+    showPage(listPage);
 });
 
 showMyReservationsBtn.addEventListener("click", function() {
