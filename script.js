@@ -202,10 +202,14 @@ function showAuthError(error) {
 
 function showPage(page) {
     if (
-        (page === detailPage || page === contactPage) &&
+        page === detailPage &&
         currentRole !== "staff" &&
         currentRole !== "student"
     ) {
+        return;
+    }
+
+    if (page === contactPage && currentRole !== "student") {
         return;
     }
 
@@ -222,13 +226,21 @@ function showPage(page) {
     page.hidden = false;
 }
 
-// 登録フォームのカテゴリを絞り込み用の選択肢にコピー
+// 登録フォームのカテゴリを絞り込みと旧データの表示に使う
+const legacyCategories = new Map();
 document.querySelectorAll("#category option").forEach(function(option) {
+    if (option.dataset.legacyCategory) {
+        legacyCategories.set(option.dataset.legacyCategory, option.value);
+    }
     const copy = document.createElement("option");
     copy.value = option.value;
     copy.textContent = option.textContent;
     filterCategory.appendChild(copy);
 });
+
+function getCategoryLabel(category) {
+    return legacyCategories.get(category) ?? category;
+}
 
 function toLocalDateString(date) {
     const year = date.getFullYear();
@@ -273,9 +285,11 @@ function getFilteredItems() {
     const hasImageOnly = filterHasImage.checked;
 
     const result = allItems.filter(function(item) {
+        const categoryLabel = getCategoryLabel(item.category);
         const searchText = [
             item.name,
             item.category,
+            categoryLabel,
             item.place,
             item.note
         ].join(" ").toLowerCase();
@@ -283,7 +297,7 @@ function getFilteredItems() {
         if (!searchText.includes(keyword)) {
             return false;
         }
-        if (category && item.category !== category) {
+        if (category && categoryLabel !== category) {
             return false;
         }
         if (place && !(item.place || "").toLowerCase().includes(place)) {
@@ -613,7 +627,7 @@ async function showDetailPage(itemId) {
         detailContent.appendChild(title);
 
         [
-            "カテゴリ：" + item.category,
+            "カテゴリ：" + getCategoryLabel(item.category),
             "拾った場所：" + item.place,
             "拾った日付：" + item.date,
             "特徴・備考：" + item.note
@@ -637,6 +651,7 @@ async function showAuthenticatedUser(user) {
     appContent.hidden = true;
     currentRole = null;
     showInquiryListBtn.hidden = true;
+    showContactBtn.hidden = true;
 
     try {
         const profile = await getDoc(doc(db, "users", user.uid));
@@ -656,6 +671,8 @@ async function showAuthenticatedUser(user) {
         }
 
         currentRole = role;
+        showInquiryListBtn.hidden = role !== "staff";
+        showContactBtn.hidden = role !== "student";
         contactEmail.value = user.email;
         userStatus.textContent = `ログイン中：${user.email}（${role === "staff" ? "事務職員" : "学生"}）`;
         // 学生と職員の両方に一覧ボタンを表示
@@ -666,9 +683,8 @@ async function showAuthenticatedUser(user) {
 
         // 学生と職員の両方で落とし物一覧を取得
         showItems();
-        // 職員のみ、お問い合わせ管理ボタンと一覧の取得を有効にする
+        // 職員のみ、お問い合わせ一覧を取得する
         if (role === "staff") {
-            showInquiryListBtn.hidden = false;
             showInquiries();
         }
     } catch (error) {
@@ -933,6 +949,7 @@ onAuthStateChanged(auth, async function(user) {
         
         allInquiries = [];
         showInquiryListBtn.hidden = true;
+        showContactBtn.hidden = true;
 
         if (stopWatchingInquiries) {
             stopWatchingInquiries();
