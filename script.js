@@ -225,9 +225,9 @@ function showAuthError(error) {
 }
 
 function showPage(page) {
-    // 詳細画面とお問い合わせ画面は学生と職員が表示できる
+    // 詳細画面は学生と職員が表示できる
     if (
-        (page === detailPage || page === contactPage) &&
+        page === detailPage &&
         currentRole !== "staff" &&
         currentRole !== "student"
     ) {
@@ -244,7 +244,7 @@ function showPage(page) {
 
     // 学生のみ
     if (
-        (page === reservePage || page === myReservationsPage) &&
+        (page === contactPage || page === reservePage || page === myReservationsPage) &&
         currentRole !== "student"
     ) {
         return;
@@ -258,13 +258,21 @@ function showPage(page) {
     });
     page.hidden = false;
 }
-// 登録フォームのカテゴリを絞り込み用の選択肢にコピー
+// 登録フォームのカテゴリを絞り込みと旧データの表示に使う
+const legacyCategories = new Map();
 document.querySelectorAll("#category option").forEach(function(option) {
+    if (option.dataset.legacyCategory) {
+        legacyCategories.set(option.dataset.legacyCategory, option.value);
+    }
     const copy = document.createElement("option");
     copy.value = option.value;
     copy.textContent = option.textContent;
     filterCategory.appendChild(copy);
 });
+
+function getCategoryLabel(category) {
+    return legacyCategories.get(category) ?? category;
+}
 
 function toLocalDateString(date) {
     const year = date.getFullYear();
@@ -309,9 +317,11 @@ function getFilteredItems() {
     const hasImageOnly = filterHasImage.checked;
 
     const result = allItems.filter(function(item) {
+        const categoryLabel = getCategoryLabel(item.category);
         const searchText = [
             item.name,
             item.category,
+            categoryLabel,
             item.place,
             item.note
         ].join(" ").toLowerCase();
@@ -319,7 +329,7 @@ function getFilteredItems() {
         if (!searchText.includes(keyword)) {
             return false;
         }
-        if (category && item.category !== category) {
+        if (category && categoryLabel !== category) {
             return false;
         }
         if (place && !(item.place || "").toLowerCase().includes(place)) {
@@ -649,7 +659,7 @@ async function showDetailPage(itemId) {
         detailContent.appendChild(title);
 
         [
-            "カテゴリ：" + item.category,
+            "カテゴリ：" + getCategoryLabel(item.category),
             "拾った場所：" + item.place,
             "拾った日付：" + item.date,
             "特徴・備考：" + item.note
@@ -1084,6 +1094,7 @@ async function showAuthenticatedUser(user) {
     appContent.hidden = true;
     currentRole = null;
     showInquiryListBtn.hidden = true;
+    showContactBtn.hidden = true;
     showMyReservationsBtn.hidden = true;
     showReservationAdminBtn.hidden = true;
 
@@ -1105,6 +1116,7 @@ async function showAuthenticatedUser(user) {
         }
 
         currentRole = role;
+        showContactBtn.hidden = role !== "student";
         contactEmail.value = user.email;
         userStatus.textContent = `ログイン中：${user.email}（${role === "staff" ? "事務職員" : "学生"}）`;
         // 学生と職員の両方に一覧ボタンを表示
@@ -1412,6 +1424,7 @@ onAuthStateChanged(auth, async function(user) {
         
         allInquiries = [];
         showInquiryListBtn.hidden = true;
+        showContactBtn.hidden = true;
 
         if (stopWatchingInquiries) {
             stopWatchingInquiries();
